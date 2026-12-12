@@ -204,7 +204,7 @@ const PollOptionsEditor = ({ options, setOptions, allowCustom, setAllowCustom, c
                             value={customFieldLabel}
                             onChange={(e) => setCustomFieldLabel(e.target.value)}
                             className="block w-full text-sm rounded-xl border-gray-200 bg-gray-50/50 p-4 shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all font-medium text-gray-900"
-                            placeholder="Ej: ¿Qué otro taller te gustaría proponer? (Opcional)"
+                            placeholder="Ej: ¿Qué te gustaría proponer? (Opcional)"
                         />
                         <p className="mt-2 text-[10px] text-gray-500 flex items-center gap-1.5 font-medium">
                             <SparklesIcon className="w-3 h-3 text-primary-400" />
