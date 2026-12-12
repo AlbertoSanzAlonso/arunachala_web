@@ -418,7 +418,19 @@
       "already_voted_title": "Ya hemos recibido tu participación",
       "already_voted_desc": "Muchas gracias por tu interés, tendremos en cuenta tu opinión para futuras actividades.",
       "other_option": "Otra propuesta...",
-      "placeholder_custom_poll": "Escribe tu idea aquí..."
+      "placeholder_custom_poll": "Escribe tu idea aquí...",
+      "plus_one": "+1",
+      "supported": "Tu voto",
+      "submit_proposal": "Enviar propuesta",
+      "proposal_recorded": "Tu propuesta ha sido registrada correctamente.",
+      "empty_proposals": "Sé el primero en proponer algo...",
+      "or_propose": "O propón algo nuevo:",
+      "contact_name_label": "Tu nombre",
+      "contact_name_placeholder": "Nombre",
+      "contact_label": "Tu contacto",
+      "contact_placeholder": "Email o teléfono",
+      "contact_hint": "Así sabremos quién ha propuesto o apoyado cada idea.",
+      "contact_required": "Indica tu nombre y un contacto (email o teléfono) para continuar."
     },
     "subscription": {
       "title": "Recibe nuestras novedades",

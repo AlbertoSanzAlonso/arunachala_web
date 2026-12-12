@@ -273,7 +273,7 @@ const ActivitiesPage: React.FC = () => {
                             setSelectedActivity(null);
                             if (routeSlug) navigate('/actividades/');
                         }}
-                        onVote={() => { fetchData(); setSelectedActivity(null); }}
+                        onVote={() => { fetchData(); }}
                     />
                 )}
             </AnimatePresence>

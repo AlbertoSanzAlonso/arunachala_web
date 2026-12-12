@@ -53,7 +53,9 @@ async def startup_event():
         for col_query in [
             "ALTER TABLE contents ADD COLUMN view_count INTEGER DEFAULT 0;",
             "ALTER TABLE contents ADD COLUMN play_time_seconds INTEGER DEFAULT 0;",
-            "ALTER TABLE mantras ADD COLUMN translations JSONB;"
+            "ALTER TABLE mantras ADD COLUMN translations JSONB;",
+            "ALTER TABLE suggestions ADD COLUMN contact_name VARCHAR;",
+            "ALTER TABLE suggestions ADD COLUMN contact VARCHAR;",
         ]:
             try:
                 conn.execute(text(col_query))

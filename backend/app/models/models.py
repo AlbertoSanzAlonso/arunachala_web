@@ -281,6 +281,8 @@ class Suggestion(Base):
     activity_type = Column(String, nullable=True) # Selected option text
     custom_suggestion = Column(String, nullable=True) # User's own suggestion
     comments = Column(Text, nullable=True)
+    contact_name = Column(String, nullable=True)  # Who submitted / voted
+    contact = Column(String, nullable=True)  # Email or phone
     status = Column(String, index=True, default="pending") # pending, reviewed, implemented
     ip_address = Column(String, nullable=True) # Track IP to prevent multiple votes
     created_at = Column(DateTime(timezone=True), server_default=func.now())

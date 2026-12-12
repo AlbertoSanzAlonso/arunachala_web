@@ -15,6 +15,8 @@ class SuggestionCreate(BaseModel):
     activity_type: Optional[str] = None
     custom_suggestion: Optional[str] = None
     comments: Optional[str] = None
+    contact_name: Optional[str] = None
+    contact: Optional[str] = None
 
 class SuggestionResponse(BaseModel):
     id: int
@@ -28,20 +30,53 @@ class SuggestionResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
+def _normalize_custom_text(text: Optional[str]) -> Optional[str]:
+    if text is None:
+        return None
+    stripped = text.strip()
+    return stripped or None
+
+
+def _canonical_custom_suggestion(db: Session, activity_id: Optional[int], text: Optional[str]) -> Optional[str]:
+    """Reuse an existing casing for the same text (case-insensitive) within an activity."""
+    normalized = _normalize_custom_text(text)
+    if not normalized or not activity_id:
+        return normalized
+
+    key = normalized.casefold()
+    existing_rows = db.query(Suggestion.custom_suggestion).filter(
+        Suggestion.activity_id == activity_id,
+        Suggestion.activity_type == "custom",
+        Suggestion.custom_suggestion != None,
+        Suggestion.custom_suggestion != "",
+    ).all()
+
+    for (existing_text,) in existing_rows:
+        if existing_text and existing_text.strip().casefold() == key:
+            return existing_text.strip()
+
+    return normalized
+
+
 async def _notify_owner_suggestion(
     title: str,
     comments: Optional[str],
     activity_id: Optional[int],
+    contact_name: Optional[str] = None,
+    contact: Optional[str] = None,
 ) -> None:
     from app.services.email import email_service
 
     kind = "Nueva sugerencia / propuesta" if not activity_id else "Nueva propuesta en votación"
+    contact_line = " — ".join(part for part in [(contact_name or "").strip(), (contact or "").strip()] if part) or "—"
     await email_service.send_owner_notification(
         subject=f"{kind}: {(title or '')[:80]}",
         kind_label=kind,
         fields={
             "Propuesta": (title or "").replace("\n", "<br>"),
             "Detalles": (comments or "—").replace("\n", "<br>"),
+            "Contacto": contact_line.replace("\n", "<br>"),
             "Origen": f"Votación #{activity_id}" if activity_id else "Buzón general de la web",
         },
     )
@@ -66,6 +101,22 @@ def create_suggestion(
     if not suggestion.activity_id:
         activity_type = 'custom'
 
+    contact_name = _normalize_custom_text(suggestion.contact_name)
+    contact = _normalize_custom_text(suggestion.contact)
+
+    # Poll votes / custom proposals linked to an activity require a contact
+    if suggestion.activity_id and (not contact_name or not contact):
+        raise HTTPException(
+            status_code=400,
+            detail="Indica tu nombre y un contacto (email o teléfono) para registrar tu participación",
+        )
+
+    custom_suggestion = suggestion.custom_suggestion
+    if activity_type == "custom" or (custom_suggestion and not suggestion.activity_id):
+        custom_suggestion = _canonical_custom_suggestion(
+            db, suggestion.activity_id, custom_suggestion
+        )
+
     # Restriction: Only one vote per IP for each specific activity (poll)
     # Note: No restriction for general proposals (activity_id == None)
     # Users can submit multiple different proposals
@@ -77,8 +128,10 @@ def create_suggestion(
         if existing:
             # Update existing vote instead of returning error
             existing.activity_type = activity_type
-            existing.custom_suggestion = suggestion.custom_suggestion
+            existing.custom_suggestion = custom_suggestion
             existing.comments = suggestion.comments
+            existing.contact_name = contact_name
+            existing.contact = contact
             existing.created_at = func.now() if hasattr(func, 'now') else datetime.utcnow()
             db.commit()
             db.refresh(existing)
@@ -87,8 +140,10 @@ def create_suggestion(
     new_suggestion = Suggestion(
         activity_id=suggestion.activity_id,
         activity_type=activity_type,
-        custom_suggestion=suggestion.custom_suggestion,
+        custom_suggestion=custom_suggestion,
         comments=suggestion.comments,
+        contact_name=contact_name,
+        contact=contact,
         ip_address=ip_address
     )
 
@@ -104,6 +159,8 @@ def create_suggestion(
             custom_text,
             new_suggestion.comments,
             new_suggestion.activity_id,
+            new_suggestion.contact_name,
+            new_suggestion.contact,
         )
 
     return new_suggestion
@@ -111,32 +168,38 @@ def create_suggestion(
 @router.get("/custom-proposals/{activity_id}")
 def get_custom_proposals(activity_id: int, db: Session = Depends(get_db)):
     """
-    Get all unique custom proposals for a specific activity with their vote counts
+    Get unique custom proposals for an activity with vote counts.
+    Groups case-insensitively after strip(); returns the most frequent casing.
     """
-    from sqlalchemy import func
-    
-    # Query to get custom suggestions grouped by text with counts
-    proposals = db.query(
-        Suggestion.custom_suggestion,
-        func.count(Suggestion.id).label('vote_count')
-    ).filter(
+    rows = db.query(Suggestion.custom_suggestion).filter(
         Suggestion.activity_id == activity_id,
-        Suggestion.activity_type == 'custom',
+        Suggestion.activity_type == "custom",
         Suggestion.custom_suggestion != None,
-        Suggestion.custom_suggestion != ''
-    ).group_by(
-        Suggestion.custom_suggestion
-    ).order_by(
-        func.count(Suggestion.id).desc()
+        Suggestion.custom_suggestion != "",
     ).all()
-    
-    return [
-        {
-            "text": proposal[0],
-            "votes": proposal[1]
-        }
-        for proposal in proposals
-    ]
+
+    buckets: dict[str, dict] = {}
+    for (raw_text,) in rows:
+        if not raw_text:
+            continue
+        display = raw_text.strip()
+        if not display:
+            continue
+        key = display.casefold()
+        bucket = buckets.get(key)
+        if not bucket:
+            buckets[key] = {"text": display, "votes": 1, "variants": {display: 1}}
+        else:
+            bucket["votes"] += 1
+            bucket["variants"][display] = bucket["variants"].get(display, 0) + 1
+            # Prefer the most frequent casing as canonical display text
+            if bucket["variants"][display] > bucket["variants"].get(bucket["text"], 0):
+                bucket["text"] = display
+
+    return sorted(
+        [{"text": b["text"], "votes": b["votes"]} for b in buckets.values()],
+        key=lambda item: (-item["votes"], item["text"].casefold()),
+    )
 
 @router.get("/general-proposals")
 def get_general_proposals(db: Session = Depends(get_db)):
@@ -155,6 +218,8 @@ def get_general_proposals(db: Session = Depends(get_db)):
             "id": p.id,
             "text": p.custom_suggestion,
             "comments": p.comments,
+            "contact_name": p.contact_name,
+            "contact": p.contact,
             "status": p.status,
             "date": p.created_at.isoformat() if p.created_at else None
         }

@@ -417,7 +417,19 @@
       "already_voted_title": "Ja hem rebut la teva participació",
       "already_voted_desc": "Moltes gràcies pel teu interès, tindrem en compte la teva opinió per a futures activitats.",
       "other_option": "Altra proposta...",
-      "placeholder_custom_poll": "Escriu la teva idea aquí..."
+      "placeholder_custom_poll": "Escriu la teva idea aquí...",
+      "plus_one": "+1",
+      "supported": "El teu vot",
+      "submit_proposal": "Enviar proposta",
+      "proposal_recorded": "La teva proposta s'ha registrat correctament.",
+      "empty_proposals": "Sigues el primer a proposar alguna cosa...",
+      "or_propose": "O proposa alguna cosa nova:",
+      "contact_name_label": "El teu nom",
+      "contact_name_placeholder": "Nom",
+      "contact_label": "El teu contacte",
+      "contact_placeholder": "Email o telèfon",
+      "contact_hint": "Així sabrem qui ha proposat o donat suport a cada idea.",
+      "contact_required": "Indica el teu nom i un contacte (email o telèfon) per continuar."
     },
     "subscription": {
       "title": "Rep les nostres novetats",

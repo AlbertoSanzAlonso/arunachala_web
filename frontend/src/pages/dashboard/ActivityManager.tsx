@@ -23,7 +23,15 @@ interface Activity {
     slug?: string | null;
     activity_data?: any;
     vote_results?: Record<string, number>;
-    user_comments?: { text: string; option: string; date: string }[];
+    user_comments?: {
+        text: string;
+        option: string;
+        date: string;
+        votes?: number;
+        contact_name?: string | null;
+        contact?: string | null;
+        supporters?: { name?: string | null; contact?: string | null }[];
+    }[];
 }
 
 const API_URL = API_BASE_URL;
@@ -984,9 +992,24 @@ export default function ActivityManager() {
                                                     <p className="text-gray-800 text-sm leading-relaxed italic">
                                                         "{comment.text}"
                                                     </p>
+                                                    {(comment.contact_name || comment.contact) && (
+                                                        <p className="text-xs text-gray-500">
+                                                            {[comment.contact_name, comment.contact].filter(Boolean).join(' · ')}
+                                                        </p>
+                                                    )}
+                                                    {comment.supporters && comment.supporters.length > 0 && (
+                                                        <ul className="space-y-1 text-xs text-gray-600">
+                                                            {comment.supporters.map((supporter, sIdx) => (
+                                                                <li key={sIdx}>
+                                                                    {[supporter.name, supporter.contact].filter(Boolean).join(' · ') || 'Sin contacto'}
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    )}
                                                     <div className="flex justify-between items-center pt-4 border-t border-gray-50 text-[10px] uppercase tracking-widest font-black">
                                                         <span className={comment.option === 'custom' ? 'text-primary-600 bg-primary-50 px-2 py-1 rounded' : 'text-gray-400'}>
                                                             {comment.option === 'custom' ? '💡 Propuesta Personalizada' : (comment.option ? `Voto: ${comment.option}` : 'Sin voto')}
+                                                            {comment.votes && comment.votes > 1 ? ` · ${comment.votes} votos` : ''}
                                                         </span>
                                                         <span className="text-gray-400">
                                                             {new Date(comment.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })}

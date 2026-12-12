@@ -29,13 +29,26 @@ interface ActivityItem {
     author_name?: string;
 }
 
+interface SuggestionSupporter {
+    name?: string | null;
+    contact?: string | null;
+}
+
 interface ActivitySuggestion {
     id: number;
     title: string;
     description: string;
     type: string;
     vote_results?: Record<string, number>;
-    user_comments?: { text: string; option: string; date: string; votes?: number }[];
+    user_comments?: {
+        text: string;
+        option: string;
+        date: string;
+        votes?: number;
+        contact_name?: string | null;
+        contact?: string | null;
+        supporters?: SuggestionSupporter[];
+    }[];
 }
 
 interface Subscription {
@@ -70,7 +83,7 @@ export default function DashboardHome() {
     const [notification, setNotification] = useState<{ type: string; message: string } | null>(null);
     const [activities, setActivities] = useState<ActivityItem[]>([]);
     const [suggestions, setSuggestions] = useState<ActivitySuggestion[]>([]);
-    const [generalProposals, setGeneralProposals] = useState<{ id: number; text: string; comments: string; date: string; status: string }[]>([]);
+    const [generalProposals, setGeneralProposals] = useState<{ id: number; text: string; comments: string; date: string; status: string; contact_name?: string | null; contact?: string | null }[]>([]);
     const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
     const [subscriberSearch, setSubscriberSearch] = useState('');
     const [hideSuggestionsAlert, setHideSuggestionsAlert] = useState(() => {
@@ -89,7 +102,7 @@ export default function DashboardHome() {
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(true);
-    const [selectedComment, setSelectedComment] = useState<{ id?: number; text: string; comments?: string; option: string; date: string; votes?: number } | null>(null);
+    const [selectedComment, setSelectedComment] = useState<{ id?: number; text: string; comments?: string; option: string; date: string; votes?: number; contact_name?: string | null; contact?: string | null; supporters?: SuggestionSupporter[] } | null>(null);
     const [showCommentModal, setShowCommentModal] = useState(false);
     const [selectedPoll, setSelectedPoll] = useState<ActivitySuggestion | null>(null);
     const [showPollComments, setShowPollComments] = useState(false);
@@ -753,13 +766,20 @@ export default function DashboardHome() {
                                                 text: proposal.text,
                                                 comments: proposal.comments,
                                                 option: 'Propuesta General',
-                                                date: proposal.date
+                                                date: proposal.date,
+                                                contact_name: proposal.contact_name,
+                                                contact: proposal.contact,
                                             });
                                             setShowCommentModal(true);
                                         }}
                                         className="text-left group-hover:text-primary-700 transition-colors flex-grow"
                                     >
                                         <p className="text-gray-800 font-semibold leading-relaxed line-clamp-4 italic">"{proposal.text}"</p>
+                                        {(proposal.contact_name || proposal.contact) && (
+                                            <p className="mt-2 text-xs text-primary-700 font-medium line-clamp-1">
+                                                {[proposal.contact_name, proposal.contact].filter(Boolean).join(' · ')}
+                                            </p>
+                                        )}
                                         {proposal.comments && (
                                             <p className="mt-2 text-xs text-gray-500 line-clamp-2">💬 {proposal.comments}</p>
                                         )}
@@ -1060,6 +1080,18 @@ export default function DashboardHome() {
                                                 </div>
                                             )}
 
+                                            {(selectedComment?.contact_name || selectedComment?.contact) && (
+                                                <div className="bg-primary-50/60 rounded-2xl p-6 border border-primary-100 text-left">
+                                                    <p className="text-[10px] text-primary-600 uppercase font-black tracking-widest mb-3">Contacto</p>
+                                                    {selectedComment.contact_name && (
+                                                        <p className="text-gray-800 text-sm font-semibold">{selectedComment.contact_name}</p>
+                                                    )}
+                                                    {selectedComment.contact && (
+                                                        <p className="text-gray-600 text-sm mt-1">{selectedComment.contact}</p>
+                                                    )}
+                                                </div>
+                                            )}
+
                                             <div className="pt-6 border-t border-gray-100 text-center">
                                                 <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Fecha de Envío</p>
                                                 <p className="text-sm text-gray-600 font-semibold">
@@ -1145,11 +1177,25 @@ export default function DashboardHome() {
                                                         </span>
                                                     </div>
                                                     <p className="text-gray-800 text-sm leading-relaxed mb-2">"{comment.text}"</p>
+                                                    {(comment.contact_name || comment.contact) && (
+                                                        <p className="text-xs text-gray-500 mb-2">
+                                                            {[comment.contact_name, comment.contact].filter(Boolean).join(' · ')}
+                                                        </p>
+                                                    )}
                                                     {comment.votes && comment.votes > 1 && (
                                                         <div className="mt-3 flex items-center gap-1.5">
                                                             <UserGroupIcon className="w-4 h-4 text-primary-500" />
                                                             <span className="text-xs font-bold text-primary-600">{comment.votes} personas apoyan esto</span>
                                                         </div>
+                                                    )}
+                                                    {comment.supporters && comment.supporters.length > 0 && (
+                                                        <ul className="mt-3 space-y-1.5 border-t border-gray-100 pt-3">
+                                                            {comment.supporters.map((supporter, sIdx) => (
+                                                                <li key={sIdx} className="text-xs text-gray-600">
+                                                                    {[supporter.name, supporter.contact].filter(Boolean).join(' · ') || 'Sin contacto'}
+                                                                </li>
+                                                            ))}
+                                                        </ul>
                                                     )}
                                                 </div>
                                             ))

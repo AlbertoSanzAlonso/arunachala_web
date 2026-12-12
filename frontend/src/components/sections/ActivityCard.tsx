@@ -99,10 +99,12 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity, index, onClick })
                         <span className="opacity-50">📍</span>
                         <span>{activity.location || 'Centro Arunachala'}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-matcha font-bold">
-                        <span className="opacity-50">💰</span>
-                        <span>{activity.price || t('activities.consult_price')}</span>
-                    </div>
+                    {(activity.price || activity.type !== 'sugerencia') && (
+                        <div className="flex items-center gap-2 text-matcha font-bold">
+                            <span className="opacity-50">💰</span>
+                            <span>{activity.price || t('activities.consult_price')}</span>
+                        </div>
+                    )}
                 </div>
 
                 {onClick && (

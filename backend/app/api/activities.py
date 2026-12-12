@@ -208,27 +208,41 @@ def get_activities(db: Session = Depends(get_db), active_only: bool = True):
                         for opt in options:
                             vote_results[opt] = vote_results.get(opt, 0) + 1
                     
-                    # 2. Process custom proposals
+                    # 2. Process custom proposals (case-insensitive)
                     if s.activity_type == 'custom' and s.custom_suggestion:
                         proposal_text = s.custom_suggestion.strip()
-                        if proposal_text not in custom_proposals:
-                            custom_proposals[proposal_text] = {
-                                'text': proposal_text,
-                                'votes': 0,
-                                'date': s.created_at
-                            }
-                        custom_proposals[proposal_text]['votes'] += 1
-                        if s.created_at and (not custom_proposals[proposal_text]['date'] or s.created_at > custom_proposals[proposal_text]['date']):
-                            custom_proposals[proposal_text]['date'] = s.created_at
+                        if proposal_text:
+                            key = proposal_text.casefold()
+                            if key not in custom_proposals:
+                                custom_proposals[key] = {
+                                    'text': proposal_text,
+                                    'votes': 0,
+                                    'date': s.created_at,
+                                    'supporters': [],
+                                }
+                            custom_proposals[key]['votes'] += 1
+                            if s.created_at and (not custom_proposals[key]['date'] or s.created_at > custom_proposals[key]['date']):
+                                custom_proposals[key]['date'] = s.created_at
+                            name = (getattr(s, 'contact_name', None) or '').strip()
+                            contact = (getattr(s, 'contact', None) or '').strip()
+                            if name or contact:
+                                custom_proposals[key]['supporters'].append({
+                                    'name': name or None,
+                                    'contact': contact or None,
+                                })
                     
-                    # 3. Process regular comments
+                    # 3. Process regular comments / option votes with identity
                     else:
-                        text = s.comments or ""
-                        if text:
+                        text = s.comments or s.custom_suggestion or ""
+                        name = (getattr(s, 'contact_name', None) or '').strip()
+                        contact = (getattr(s, 'contact', None) or '').strip()
+                        if text or name or contact or s.activity_type:
                             regular_comments.append({
-                                "text": text,
+                                "text": text or (s.activity_type or ""),
                                 "option": s.activity_type,
-                                "date": s.created_at.isoformat() if s.created_at else None
+                                "date": s.created_at.isoformat() if s.created_at else None,
+                                "contact_name": name or None,
+                                "contact": contact or None,
                             })
                 
                 activity.vote_results = vote_results
@@ -241,7 +255,8 @@ def get_activities(db: Session = Depends(get_db), active_only: bool = True):
                         "text": p_data['text'],
                         "option": "custom",
                         "votes": p_data['votes'],
-                        "date": p_data['date'].isoformat() if p_data['date'] else None
+                        "date": p_data['date'].isoformat() if p_data['date'] else None,
+                        "supporters": p_data['supporters'],
                     })
                 
                 # Add regular comments
@@ -308,35 +323,50 @@ def get_activity(activity_id: int, db: Session = Depends(get_db)):
         
         for s in suggestions:
             if s.activity_type == 'custom' and s.custom_suggestion:
-                # Group custom proposals
                 proposal_text = s.custom_suggestion.strip()
-                if proposal_text not in custom_proposals:
-                    custom_proposals[proposal_text] = {
-                        'text': proposal_text,
-                        'votes': 0,
-                        'date': s.created_at
-                    }
-                custom_proposals[proposal_text]['votes'] += 1
-                # Keep the most recent date
-                if s.created_at > custom_proposals[proposal_text]['date']:
-                    custom_proposals[proposal_text]['date'] = s.created_at
+                if proposal_text:
+                    key = proposal_text.casefold()
+                    if key not in custom_proposals:
+                        custom_proposals[key] = {
+                            'text': proposal_text,
+                            'votes': 0,
+                            'date': s.created_at,
+                            'supporters': [],
+                        }
+                    custom_proposals[key]['votes'] += 1
+                    if s.created_at and (
+                        not custom_proposals[key]['date'] or s.created_at > custom_proposals[key]['date']
+                    ):
+                        custom_proposals[key]['date'] = s.created_at
+                    name = (getattr(s, 'contact_name', None) or '').strip()
+                    contact = (getattr(s, 'contact', None) or '').strip()
+                    if name or contact:
+                        custom_proposals[key]['supporters'].append({
+                            'name': name or None,
+                            'contact': contact or None,
+                        })
             else:
-                # Regular comments (non-custom)
+                # Regular comments / option votes with identity
                 text = s.comments or ""
-                if text:
+                name = (getattr(s, 'contact_name', None) or '').strip()
+                contact = (getattr(s, 'contact', None) or '').strip()
+                if text or name or contact or s.activity_type:
                     regular_comments.append({
-                        "text": text,
+                        "text": text or (s.activity_type or ""),
                         "option": s.activity_type,
-                        "date": s.created_at
+                        "date": s.created_at,
+                        "contact_name": name or None,
+                        "contact": contact or None,
                     })
         
         # Add grouped custom proposals to user_comments
-        for proposal_text, proposal_data in sorted(custom_proposals.items(), key=lambda x: x[1]['votes'], reverse=True):
+        for proposal_data in sorted(custom_proposals.values(), key=lambda x: x['votes'], reverse=True):
             activity.user_comments.append({
                 "text": proposal_data['text'],
                 "option": "custom",
                 "votes": proposal_data['votes'],
-                "date": proposal_data['date']
+                "date": proposal_data['date'],
+                "supporters": proposal_data['supporters'],
             })
         
         # Add regular comments
