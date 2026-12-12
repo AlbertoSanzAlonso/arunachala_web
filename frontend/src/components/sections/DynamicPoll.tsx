@@ -5,6 +5,7 @@ import { API_BASE_URL } from 'config';
 import { getTranslated } from 'utils/translate';
 import { getImageUrl } from 'utils/imageUtils';
 import ShareButton from 'components/ui/ShareButton';
+import ConfirmModal from 'components/ui/modals/ConfirmModal';
 
 interface Activity {
     id: number;
@@ -75,6 +76,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         }
     });
     const [isEditing, setIsEditing] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     const isMultiple = activity.activity_data?.allow_multiple || false;
     const allowCustom = Boolean(activity.activity_data?.allow_custom);
@@ -182,8 +184,10 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         setSubmitError(null);
     };
 
+    const requestDeleteMyProposal = () => setShowDeleteConfirm(true);
+
     const deleteMyProposal = async () => {
-        if (!window.confirm(t('activities.suggestions.confirm_delete_own'))) return;
+        setShowDeleteConfirm(false);
         setIsSubmitting(true);
         setSubmitError(null);
         try {
@@ -508,7 +512,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                                                 <button
                                                     type="button"
                                                     disabled={isSubmitting}
-                                                    onClick={deleteMyProposal}
+                                                    onClick={requestDeleteMyProposal}
                                                     className="px-3 py-2 rounded-full border border-red-200 text-red-600 text-[10px] font-headers uppercase tracking-widest hover:bg-red-50 transition-all disabled:opacity-30"
                                                 >
                                                     {t('activities.suggestions.delete_own')}
@@ -588,6 +592,18 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     )}
                 </div>
             )}
+
+            <ConfirmModal
+                isOpen={showDeleteConfirm}
+                onClose={() => setShowDeleteConfirm(false)}
+                onConfirm={deleteMyProposal}
+                title={t('activities.suggestions.delete_own')}
+                message={t('activities.suggestions.confirm_delete_own')}
+                confirmText={t('activities.suggestions.delete_own')}
+                cancelText={t('common.cancel', 'Cancelar')}
+                type="danger"
+                zIndex="z-[130]"
+            />
         </div>
     );
 };

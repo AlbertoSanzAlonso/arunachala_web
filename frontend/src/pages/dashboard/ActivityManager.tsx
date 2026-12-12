@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../../config';
 import ToastNotification, { Toast } from '../../components/ui/ToastNotification';
 import PageLoader from '../../components/ui/PageLoader';
 import CropModal from '../../components/ui/modals/CropModal';
+import ConfirmModal from '../../components/ui/modals/ConfirmModal';
 import { activityPublicPath } from '../../utils/activityPaths';
 
 interface Activity {
@@ -258,6 +259,7 @@ export default function ActivityManager() {
     const [editingProposalKey, setEditingProposalKey] = useState<string | null>(null);
     const [editingProposalText, setEditingProposalText] = useState('');
     const [isSavingProposal, setIsSavingProposal] = useState(false);
+    const [proposalToDelete, setProposalToDelete] = useState<NonNullable<Activity['user_comments']>[number] | null>(null);
 
     // Initialize tab from URL
     const initialTab = (searchParams.get('tab') as 'talleres' | 'eventos' | 'sugerencias') || 'talleres';
@@ -515,11 +517,14 @@ export default function ActivityManager() {
         }
     };
 
-    const handleDeleteProposal = async (comment: NonNullable<Activity['user_comments']>[number]) => {
+    const handleDeleteProposal = (comment: NonNullable<Activity['user_comments']>[number]) => {
         if (!editingItem) return;
-        const label = comment.text?.slice(0, 60) || 'esta propuesta';
-        if (!window.confirm(`¿Eliminar "${label}"? Se borrarán todos los votos asociados.`)) return;
+        setProposalToDelete(comment);
+    };
 
+    const confirmDeleteProposal = async () => {
+        if (!editingItem || !proposalToDelete) return;
+        const comment = proposalToDelete;
         const token = sessionStorage.getItem('access_token');
         try {
             let res: Response;
@@ -539,6 +544,7 @@ export default function ActivityManager() {
                 });
             } else {
                 addToast('error', 'No se pudo identificar la propuesta');
+                setProposalToDelete(null);
                 return;
             }
 
@@ -561,6 +567,8 @@ export default function ActivityManager() {
         } catch (error) {
             console.error(error);
             addToast('error', 'Error al eliminar');
+        } finally {
+            setProposalToDelete(null);
         }
     };
 
@@ -1338,6 +1346,17 @@ export default function ActivityManager() {
                     </div>
                 </Dialog>
             </Transition>
+
+            <ConfirmModal
+                isOpen={!!proposalToDelete}
+                onClose={() => setProposalToDelete(null)}
+                onConfirm={confirmDeleteProposal}
+                title="Eliminar propuesta"
+                message={`¿Eliminar "${(proposalToDelete?.text || 'esta propuesta').slice(0, 60)}"? Se borrarán todos los votos asociados.`}
+                confirmText="Eliminar"
+                type="danger"
+                zIndex="z-[120]"
+            />
         </div>
     );
 }

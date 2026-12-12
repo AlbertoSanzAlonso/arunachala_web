@@ -311,64 +311,73 @@ export default function DashboardHome() {
         }
     };
 
-    const deletePollProposal = async (comment: NonNullable<ActivitySuggestion['user_comments']>[number]) => {
+    const deletePollProposal = (comment: NonNullable<ActivitySuggestion['user_comments']>[number]) => {
         if (!selectedPoll) return;
-        const token = sessionStorage.getItem('access_token');
         const label = comment.text?.slice(0, 60) || 'esta propuesta';
-        if (!window.confirm(`¿Eliminar "${label}"? Se borrarán todos los votos asociados.`)) return;
+        setConfirmAction({
+            title: 'Eliminar propuesta',
+            message: `¿Eliminar "${label}"? Se borrarán todos los votos asociados.`,
+            confirmText: 'Eliminar',
+            type: 'danger',
+            onConfirm: async () => {
+                const token = sessionStorage.getItem('access_token');
+                try {
+                    let res: Response;
+                    if (comment.option === 'custom') {
+                        const qs = new URLSearchParams({
+                            activity_id: String(selectedPoll.id),
+                            text: comment.text,
+                        });
+                        res = await fetch(`${API_BASE_URL}/api/suggestions/custom-group?${qs}`, {
+                            method: 'DELETE',
+                            headers: { Authorization: `Bearer ${token}` },
+                        });
+                    } else if (comment.id) {
+                        res = await fetch(`${API_BASE_URL}/api/suggestions/${comment.id}`, {
+                            method: 'DELETE',
+                            headers: { Authorization: `Bearer ${token}` },
+                        });
+                    } else {
+                        setNotification({ type: 'error', message: '❌ No se pudo identificar la propuesta' });
+                        setConfirmAction(null);
+                        return;
+                    }
 
-        try {
-            let res: Response;
-            if (comment.option === 'custom') {
-                const qs = new URLSearchParams({
-                    activity_id: String(selectedPoll.id),
-                    text: comment.text,
-                });
-                res = await fetch(`${API_BASE_URL}/api/suggestions/custom-group?${qs}`, {
-                    method: 'DELETE',
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-            } else if (comment.id) {
-                res = await fetch(`${API_BASE_URL}/api/suggestions/${comment.id}`, {
-                    method: 'DELETE',
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-            } else {
-                setNotification({ type: 'error', message: '❌ No se pudo identificar la propuesta' });
-                return;
-            }
-
-            if (res.ok) {
-                cancelEditPollProposal();
-                setSelectedPoll((prev) =>
-                    prev
-                        ? {
-                              ...prev,
-                              user_comments: (prev.user_comments || []).filter((c) => c !== comment),
-                          }
-                        : prev
-                );
-                setSuggestions((prev) =>
-                    prev.map((s) =>
-                        s.id === selectedPoll.id
-                            ? {
-                                  ...s,
-                                  user_comments: (s.user_comments || []).filter(
-                                      (c) => !(c.option === comment.option && c.text === comment.text && c.date === comment.date)
-                                  ),
-                              }
-                            : s
-                    )
-                );
-                setNotification({ type: 'success', message: '✅ Propuesta eliminada' });
-                fetchData();
-            } else {
-                const data = await res.json().catch(() => ({}));
-                setNotification({ type: 'error', message: data.detail || '❌ Error al eliminar' });
-            }
-        } catch {
-            setNotification({ type: 'error', message: '❌ Error al eliminar' });
-        }
+                    if (res.ok) {
+                        cancelEditPollProposal();
+                        setSelectedPoll((prev) =>
+                            prev
+                                ? {
+                                      ...prev,
+                                      user_comments: (prev.user_comments || []).filter((c) => c !== comment),
+                                  }
+                                : prev
+                        );
+                        setSuggestions((prev) =>
+                            prev.map((s) =>
+                                s.id === selectedPoll.id
+                                    ? {
+                                          ...s,
+                                          user_comments: (s.user_comments || []).filter(
+                                              (c) => !(c.option === comment.option && c.text === comment.text && c.date === comment.date)
+                                          ),
+                                      }
+                                    : s
+                            )
+                        );
+                        setNotification({ type: 'success', message: '✅ Propuesta eliminada' });
+                        fetchData();
+                    } else {
+                        const data = await res.json().catch(() => ({}));
+                        setNotification({ type: 'error', message: data.detail || '❌ Error al eliminar' });
+                    }
+                } catch {
+                    setNotification({ type: 'error', message: '❌ Error al eliminar' });
+                } finally {
+                    setConfirmAction(null);
+                }
+            },
+        });
     };
 
     const shareGeneralProposal = async (id: number, notify = shareNotifySubscribers) => {
@@ -1489,6 +1498,7 @@ export default function DashboardHome() {
                 message={confirmAction?.message || ''}
                 confirmText={confirmAction?.confirmText}
                 type={confirmAction?.type}
+                zIndex="z-[120]"
             />
         </div>
     );
