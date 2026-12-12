@@ -127,7 +127,7 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                     {activity.type === 'sugerencia' ? (
                         <>
                             {activity.image_url && (
-                                <div className="shrink-0 h-28 sm:h-44 md:h-56 w-full overflow-hidden relative">
+                                <div className="shrink-0 h-24 sm:h-44 md:h-56 w-full overflow-hidden relative">
                                     <img
                                         src={getImageUrl(activity.image_url)}
                                         alt={getTranslated(activity, 'title', i18n.language)}
@@ -136,7 +136,7 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                                     <div className="absolute inset-0 bg-gradient-to-t from-bone/40 via-transparent to-transparent pointer-events-none" />
                                 </div>
                             )}
-                            <div className="flex-1 min-h-0 flex flex-col px-3 pt-3 pb-3 sm:p-6 md:p-8">
+                            <div className="flex-1 min-h-0 flex flex-col px-3 pt-2 pb-2 sm:p-6 md:p-8">
                                 <DynamicPoll
                                     activity={activity}
                                     userSuggestions={userSuggestions}

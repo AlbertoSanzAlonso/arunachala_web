@@ -529,10 +529,10 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     />
                 </div>
             )}
-            <div className={`text-center space-y-1.5 sm:space-y-3 ${!showImage ? 'shrink-0 mb-2 sm:mb-4' : ''}`}>
-                <h3 className="text-xl sm:text-2xl md:text-3xl font-headers text-forest uppercase tracking-wider">{getTranslated(activity, 'title', i18n.language)}</h3>
+            <div className={`text-center space-y-1 sm:space-y-3 ${!showImage ? 'shrink-0 mb-1.5 sm:mb-4' : ''}`}>
+                <h3 className="text-lg sm:text-2xl md:text-3xl font-headers text-forest uppercase tracking-wider leading-tight">{getTranslated(activity, 'title', i18n.language)}</h3>
                 {activity.description && (
-                    <p className="text-bark/60 max-w-xl mx-auto italic text-xs sm:text-sm leading-relaxed px-1">
+                    <p className="text-bark/60 max-w-xl mx-auto italic text-xs sm:text-sm leading-snug sm:leading-relaxed px-1">
                         {getTranslated(activity, 'description', i18n.language)}
                     </p>
                 )}
@@ -593,14 +593,14 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
             )}
 
             {isOpenBoard && (
-                <div className={`max-w-3xl mx-auto w-full ${hasFixedOptions ? 'pt-4 border-t border-forest/10' : ''} ${!showImage ? 'flex-1 min-h-0 flex flex-col gap-2 sm:gap-3' : 'space-y-8'}`}>
+                <div className={`max-w-3xl mx-auto w-full ${hasFixedOptions ? 'pt-4 border-t border-forest/10' : ''} ${!showImage ? 'flex-1 min-h-0 flex flex-col gap-2 sm:gap-3 overflow-hidden' : 'space-y-8'}`}>
                     {hasFixedOptions && (
                         <p className={`text-center text-sm text-bark/60 italic ${!showImage ? 'shrink-0' : ''}`}>
                             {t('activities.suggestions.or_propose')}
                         </p>
                     )}
 
-                    <div className={`space-y-2 sm:space-y-3 ${!showImage ? 'flex-1 min-h-[30vh] sm:min-h-[10rem] overflow-y-auto overscroll-contain custom-scrollbar pr-1' : ''}`}>
+                    <div className={`space-y-2 sm:space-y-3 ${!showImage ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar pr-1' : ''}`}>
                         <p className="text-[10px] font-bold uppercase tracking-widest text-forest/40 shrink-0">
                             {t('activities.suggestions.proposals_heading', 'Propuestas')}
                             {customProposals.length > 0 ? ` · ${customProposals.length}` : ''}
@@ -680,7 +680,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     {(isEditing || !myProposal) && (
                         <form
                             onSubmit={handleCustomSubmit}
-                            className={`space-y-2.5 sm:space-y-4 ${!showImage ? 'shrink-0 pt-3 sm:pt-4 border-t border-forest/10 bg-bone/50 -mx-3 sm:-mx-6 md:-mx-8 px-3 sm:px-6 md:px-8 pb-1' : ''}`}
+                            className={`space-y-2.5 sm:space-y-4 ${!showImage ? 'shrink-0 pt-3 sm:pt-4 border-t border-forest/10 bg-bone/50 -mx-3 sm:-mx-6 md:-mx-8 px-3 sm:px-6 md:px-8 pb-[max(0.5rem,env(safe-area-inset-bottom))]' : ''}`}
                         >
                             {isEditing && (
                                 <p className="text-xs font-medium text-matcha">
