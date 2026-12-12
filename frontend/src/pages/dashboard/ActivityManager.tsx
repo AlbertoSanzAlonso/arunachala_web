@@ -1232,7 +1232,7 @@ export default function ActivityManager() {
 
                                     <div className="p-5 sm:p-8 overflow-y-auto custom-scrollbar">
                                         {editingItem?.user_comments && editingItem.user_comments.length > 0 ? (
-                                            <div className="space-y-4">
+                                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                                             {editingItem.user_comments.map((comment, idx) => {
                                                 const key = proposalKey(comment);
                                                 const isEditing = editingProposalKey === key;
