@@ -173,7 +173,7 @@ export default function DashboardHome() {
                 await Promise.all([
                     fetchJson(`${API_BASE_URL}/api/dashboard/stats`, null),
                     fetchJsonArray(`${API_BASE_URL}/api/dashboard/recent-activity?limit=${activitiesLimit}`),
-                    fetch(`${API_BASE_URL}/api/activities`).then(async (res) => {
+                    fetch(`${API_BASE_URL}/api/activities?active_only=false`).then(async (res) => {
                         if (!res.ok) return [];
                         const data = await res.json();
                         return Array.isArray(data) ? data : [];
@@ -1363,11 +1363,6 @@ export default function DashboardHome() {
                                                     ) : (
                                                         <p className="text-gray-800 text-base leading-relaxed mb-2">"{comment.text}"</p>
                                                     )}
-                                                    {(comment.contact_name || comment.contact) && (
-                                                        <p className="text-xs text-gray-500 mb-2">
-                                                            {[comment.contact_name, comment.contact].filter(Boolean).join(' · ')}
-                                                        </p>
-                                                    )}
                                                     {(comment.votes || 0) > 0 && (
                                                         <div className="mt-3 flex items-center gap-1.5">
                                                             <UserGroupIcon className="w-4 h-4 text-primary-500" />
@@ -1376,15 +1371,36 @@ export default function DashboardHome() {
                                                             </span>
                                                         </div>
                                                     )}
-                                                    {comment.supporters && comment.supporters.length > 0 && (
-                                                        <ul className="mt-3 space-y-1.5 border-t border-gray-100 pt-3">
-                                                            {comment.supporters.map((supporter, sIdx) => (
-                                                                <li key={sIdx} className="text-xs text-gray-600">
-                                                                    {[supporter.name, supporter.contact].filter(Boolean).join(' · ') || 'Sin contacto'}
-                                                                </li>
-                                                            ))}
-                                                        </ul>
-                                                    )}
+                                                    <div className="mt-3 border-t border-gray-100 pt-3 space-y-1.5">
+                                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                                            Participantes
+                                                        </p>
+                                                        {comment.supporters && comment.supporters.length > 0 ? (
+                                                            <ul className="space-y-1.5">
+                                                                {comment.supporters.map((supporter, sIdx) => (
+                                                                    <li key={sIdx} className="text-sm text-gray-700">
+                                                                        <span className="font-semibold text-gray-900">
+                                                                            {supporter.name || 'Sin nombre'}
+                                                                        </span>
+                                                                        {supporter.contact ? (
+                                                                            <span className="text-gray-500"> · {supporter.contact}</span>
+                                                                        ) : null}
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        ) : (comment.contact_name || comment.contact) ? (
+                                                            <p className="text-sm text-gray-700">
+                                                                <span className="font-semibold text-gray-900">
+                                                                    {comment.contact_name || 'Sin nombre'}
+                                                                </span>
+                                                                {comment.contact ? (
+                                                                    <span className="text-gray-500"> · {comment.contact}</span>
+                                                                ) : null}
+                                                            </p>
+                                                        ) : (
+                                                            <p className="text-xs text-gray-400 italic">Sin datos de contacto registrados</p>
+                                                        )}
+                                                    </div>
                                                     <div className="mt-4 pt-4 border-t border-gray-100 flex flex-wrap justify-end gap-2">
                                                         {isEditing ? (
                                                             <>
