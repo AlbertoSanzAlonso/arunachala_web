@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { getTranslated } from 'utils/translate';
@@ -86,12 +87,12 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
         return () => { document.body.style.overflow = 'unset'; };
     }, []);
 
-    return (
+    return createPortal(
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-forest/40 backdrop-blur-sm"
+            className="fixed inset-0 z-[200] flex items-center justify-center p-2 sm:p-4 bg-forest/40 backdrop-blur-sm"
             onClick={onClose}
         >
             <motion.div
@@ -100,7 +101,7 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                 className="bg-white rounded-[1.75rem] sm:rounded-[2.5rem] shadow-2xl w-full max-w-6xl h-[min(92dvh,92vh)] max-h-[min(92dvh,92vh)] overflow-hidden flex flex-col relative"
                 onClick={e => e.stopPropagation()}
             >
-                <div className="absolute top-4 right-4 md:top-6 md:right-6 z-[110] flex gap-2">
+                <div className="absolute top-4 right-4 md:top-6 md:right-6 z-[210] flex gap-2">
                     <ShareButton
                         url={activityPublicPath(activity)}
                         title={getTranslated(activity, 'title', i18n.language)}
@@ -220,7 +221,8 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                     )}
                 </div>
             </motion.div>
-        </motion.div>
+        </motion.div>,
+        document.body
     );
 };
 

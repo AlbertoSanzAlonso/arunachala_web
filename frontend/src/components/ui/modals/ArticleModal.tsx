@@ -116,7 +116,7 @@ const ArticleModal: React.FC<ArticleModalProps> = ({ article, isOpen, onClose })
 
     return (
         <Transition appear show={isOpen} as={Fragment}>
-            <Dialog as="div" className="relative z-[60]" onClose={onClose} initialFocus={contentRef}>
+            <Dialog as="div" className="relative z-[200]" onClose={onClose} initialFocus={contentRef}>
                 <Transition.Child
                     as="div"
                     enter="ease-out duration-300"

@@ -601,7 +601,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                 confirmText={t('activities.suggestions.delete_own')}
                 cancelText={t('common.cancel', 'Cancelar')}
                 type="danger"
-                zIndex="z-[130]"
+                zIndex="z-[220]"
             />
         </div>
     );
