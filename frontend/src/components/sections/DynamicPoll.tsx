@@ -370,7 +370,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
     }
 
     return (
-        <div className={`space-y-8 relative ${showImage ? 'bg-white/40 backdrop-blur-md p-5 pb-8 md:pt-10 md:pb-12 md:px-12 rounded-[2rem] md:rounded-[2.5rem] border border-white/20 shadow-xl overflow-hidden' : ''}`}>
+        <div className={`relative ${showImage ? 'space-y-8 bg-white/40 backdrop-blur-md p-5 pb-8 md:pt-10 md:pb-12 md:px-12 rounded-[2rem] md:rounded-[2.5rem] border border-white/20 shadow-xl overflow-hidden' : 'h-full min-h-0 flex flex-col'}`}>
             {showImage && activity.image_url && (
                 <div className="h-64 md:h-80 -mt-5 -mx-5 md:-mt-10 md:-mx-12 mb-2 overflow-hidden relative">
                     <img src={getImageUrl(activity.image_url)} alt={getTranslated(activity, 'title', i18n.language)} className="w-full h-full object-cover" />
@@ -389,13 +389,13 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     />
                 </div>
             )}
-            <div className="text-center space-y-3">
+            <div className={`text-center space-y-3 ${!showImage ? 'shrink-0 mb-4' : ''}`}>
                 <h3 className="text-2xl md:text-3xl font-headers text-forest uppercase tracking-wider">{getTranslated(activity, 'title', i18n.language)}</h3>
                 {activity.description && <p className="text-bark/60 max-w-xl mx-auto italic text-sm">{getTranslated(activity, 'description', i18n.language)}</p>}
             </div>
 
             {hasFixedOptions && (
-                <form onSubmit={handleOptionSubmit} className="max-w-xl mx-auto space-y-8">
+                <form onSubmit={handleOptionSubmit} className={`max-w-xl mx-auto space-y-8 ${!showImage && !isOpenBoard ? 'flex-1 min-h-0 overflow-y-auto custom-scrollbar' : !showImage ? 'shrink-0 mb-4' : ''}`}>
                     <div className="flex flex-col gap-3">
                         {options.map((option: any) => {
                             const votes = userSuggestions.filter(s => s.activity_id === activity.id && s.activity_type?.split(',').map(x => x.trim()).includes(option.id)).length;
@@ -449,14 +449,14 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
             )}
 
             {isOpenBoard && (
-                <div className={`max-w-xl mx-auto space-y-8 ${hasFixedOptions ? 'pt-4 border-t border-forest/10' : ''}`}>
+                <div className={`max-w-xl mx-auto w-full ${hasFixedOptions ? 'pt-4 border-t border-forest/10' : ''} ${!showImage ? 'flex-1 min-h-0 flex flex-col' : 'space-y-8'}`}>
                     {hasFixedOptions && (
-                        <p className="text-center text-sm text-bark/60 italic">
+                        <p className={`text-center text-sm text-bark/60 italic ${!showImage ? 'shrink-0 mb-3' : ''}`}>
                             {t('activities.suggestions.or_propose')}
                         </p>
                     )}
 
-                    <div className="space-y-3">
+                    <div className={`space-y-3 ${!showImage ? 'flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1' : ''}`}>
                         {loadingProposals && customProposals.length === 0 ? (
                             <p className="text-center text-sm text-bark/40">{t('common.loading', 'Cargando...')}</p>
                         ) : customProposals.length === 0 ? (
@@ -535,7 +535,10 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     </div>
 
                     {(isEditing || !myProposal) && (
-                        <form onSubmit={handleCustomSubmit} className="space-y-4">
+                        <form
+                            onSubmit={handleCustomSubmit}
+                            className={`space-y-4 ${!showImage ? 'shrink-0 mt-4 pt-4 border-t border-forest/10 bg-bone/40 -mx-4 md:-mx-8 px-4 md:px-8 pb-1' : ''}`}
+                        >
                             {isEditing && (
                                 <p className="text-xs font-medium text-matcha">
                                     {t('activities.suggestions.editing_own')}
@@ -581,7 +584,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                         </form>
                     )}
                     {!isEditing && myProposal && submitError && (
-                        <p className="text-red-500 text-xs text-center font-bold animate-pulse">⚠️ {submitError}</p>
+                        <p className="text-red-500 text-xs text-center font-bold animate-pulse shrink-0">⚠️ {submitError}</p>
                     )}
                 </div>
             )}
