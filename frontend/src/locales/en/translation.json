@@ -438,7 +438,17 @@
       "save_own": "Save changes",
       "editing_own": "You are editing your proposal.",
       "confirm_delete_own": "Delete your proposal? This cannot be undone.",
-      "delete_own_error": "Could not delete your proposal."
+      "delete_own_error": "Could not delete your proposal.",
+      "confirm_propose_title": "Confirm proposal",
+      "confirm_propose_msg": "Submit “{{proposal}}” as your proposal?",
+      "confirm_plus_one_title": "Confirm vote",
+      "confirm_plus_one_msg": "Add your +1 to “{{proposal}}”?",
+      "confirm_vote_title": "Confirm vote",
+      "confirm_vote_msg": "Record your vote with the selected options?",
+      "confirm_edit_title": "Save changes",
+      "confirm_edit_msg": "Update your proposal with the new text?",
+      "edit_recorded": "Your proposal has been updated successfully.",
+      "back_to_board": "Back"
     },
     "subscription": {
       "title": "Receive our news",

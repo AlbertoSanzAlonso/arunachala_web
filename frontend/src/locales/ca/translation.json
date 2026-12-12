@@ -438,7 +438,17 @@
       "save_own": "Desar canvis",
       "editing_own": "Estàs editant la teva proposta.",
       "confirm_delete_own": "Vols eliminar la teva proposta? Aquesta acció no es pot desfer.",
-      "delete_own_error": "No s'ha pogut eliminar la teva proposta."
+      "delete_own_error": "No s'ha pogut eliminar la teva proposta.",
+      "confirm_propose_title": "Confirmar proposta",
+      "confirm_propose_msg": "Vols enviar «{{proposal}}» com a la teva proposta?",
+      "confirm_plus_one_title": "Confirmar vot",
+      "confirm_plus_one_msg": "Vols sumar el teu +1 a «{{proposal}}»?",
+      "confirm_vote_title": "Confirmar vot",
+      "confirm_vote_msg": "Vols registrar el teu vot amb les opcions seleccionades?",
+      "confirm_edit_title": "Desar canvis",
+      "confirm_edit_msg": "Vols actualitzar la teva proposta amb el nou text?",
+      "edit_recorded": "La teva proposta s'ha actualitzat correctament.",
+      "back_to_board": "Tornar"
     },
     "subscription": {
       "title": "Rep les nostres novetats",

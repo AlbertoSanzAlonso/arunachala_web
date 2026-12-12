@@ -438,7 +438,17 @@
       "save_own": "Guardar cambios",
       "editing_own": "Estás editando tu propuesta.",
       "confirm_delete_own": "¿Eliminar tu propuesta? Esta acción no se puede deshacer.",
-      "delete_own_error": "No se pudo eliminar tu propuesta."
+      "delete_own_error": "No se pudo eliminar tu propuesta.",
+      "confirm_propose_title": "Confirmar propuesta",
+      "confirm_propose_msg": "¿Enviar «{{proposal}}» como tu propuesta?",
+      "confirm_plus_one_title": "Confirmar voto",
+      "confirm_plus_one_msg": "¿Sumar tu +1 a «{{proposal}}»?",
+      "confirm_vote_title": "Confirmar voto",
+      "confirm_vote_msg": "¿Registrar tu voto con las opciones seleccionadas?",
+      "confirm_edit_title": "Guardar cambios",
+      "confirm_edit_msg": "¿Actualizar tu propuesta con el nuevo texto?",
+      "edit_recorded": "Tu propuesta se ha actualizado correctamente.",
+      "back_to_board": "Volver"
     },
     "subscription": {
       "title": "Recibe nuestras novedades",

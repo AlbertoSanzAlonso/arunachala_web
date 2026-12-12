@@ -93,6 +93,10 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
     });
     const [isEditing, setIsEditing] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [pendingAction, setPendingAction] = useState<
+        null | { kind: 'propose' | 'plus_one' | 'edit' | 'vote'; text?: string }
+    >(null);
+    const [successKind, setSuccessKind] = useState<'proposal' | 'vote' | 'edit' | null>(null);
 
     const isMultiple = activity.activity_data?.allow_multiple || false;
     const allowCustom = Boolean(activity.activity_data?.allow_custom);
@@ -227,17 +231,21 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         }
     };
 
-    const submitCustomProposal = async (text: string, asEdit = false) => {
+    const submitCustomProposal = async (
+        text: string,
+        actionKind: 'propose' | 'plus_one' | 'edit' = 'propose'
+    ) => {
         const trimmed = text.trim();
         if (!trimmed) return;
         if (!requireName()) return;
 
         const name = contactName.trim();
         const contactValue = contact.trim();
-        const editing = asEdit;
+        const editing = actionKind === 'edit';
 
         setIsSubmitting(true);
         setSubmitError(null);
+        setPendingAction(null);
         try {
             const response = await fetch(
                 editing
@@ -271,10 +279,15 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                 setIsEditing(false);
                 await fetchCustomProposals();
                 onVote();
+                setSuccessKind(
+                    actionKind === 'edit' ? 'edit' : actionKind === 'plus_one' ? 'vote' : 'proposal'
+                );
+                setSubmitted(true);
             } else {
                 const data = await response.json();
                 if (response.status === 400 && (data.detail?.includes('voto') || data.detail?.includes('propuesta'))) {
                     setAlreadyVoted(true);
+                    setSuccessKind('vote');
                     setSubmitted(true);
                 } else {
                     setSubmitError(data.detail || 'Error al registrar la propuesta');
@@ -288,8 +301,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         }
     };
 
-    const handleOptionSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const submitOptionVote = async () => {
         if (selectedOptions.length === 0) return;
         if (!requireName()) return;
 
@@ -298,6 +310,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
 
         setIsSubmitting(true);
         setSubmitError(null);
+        setPendingAction(null);
         try {
             const response = await fetch(`${API_BASE_URL}/api/suggestions`, {
                 method: 'POST',
@@ -313,12 +326,14 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
 
             if (response.ok) {
                 rememberContact(name, contactValue);
+                setSuccessKind('vote');
                 setSubmitted(true);
                 onVote();
             } else {
                 const data = await response.json();
                 if (response.status === 400 && (data.detail?.includes('voto') || data.detail?.includes('propuesta'))) {
                     setAlreadyVoted(true);
+                    setSuccessKind('vote');
                     setSubmitted(true);
                 } else {
                     setSubmitError(data.detail || 'Error al registrar el voto');
@@ -331,10 +346,112 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         }
     };
 
-    const handleCustomSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        await submitCustomProposal(customText, isEditing);
+    const requestCustomSubmit = (text: string, asEdit: boolean) => {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        if (!requireName()) return;
+        setSubmitError(null);
+        setPendingAction({
+            kind: asEdit ? 'edit' : 'propose',
+            text: trimmed,
+        });
     };
+
+    const requestPlusOne = (text: string) => {
+        if (!requireName()) return;
+        setSubmitError(null);
+        setPendingAction({ kind: 'plus_one', text });
+    };
+
+    const handleOptionSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (selectedOptions.length === 0) return;
+        if (!requireName()) return;
+        setSubmitError(null);
+        setPendingAction({ kind: 'vote' });
+    };
+
+    const handleCustomSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        requestCustomSubmit(customText, isEditing);
+    };
+
+    const confirmPendingAction = () => {
+        if (!pendingAction) return;
+        if (pendingAction.kind === 'vote') {
+            void submitOptionVote();
+            return;
+        }
+        if (!pendingAction.text) return;
+        void submitCustomProposal(pendingAction.text, pendingAction.kind);
+    };
+
+    const dismissSuccess = () => {
+        setSubmitted(false);
+        setAlreadyVoted(false);
+        setSuccessKind(null);
+    };
+
+    const pendingConfirmCopy = (() => {
+        if (!pendingAction) {
+            return { title: '', message: '', confirmText: t('common.confirm', 'Confirmar') };
+        }
+        if (pendingAction.kind === 'plus_one') {
+            return {
+                title: t('activities.suggestions.confirm_plus_one_title'),
+                message: t('activities.suggestions.confirm_plus_one_msg', {
+                    proposal: pendingAction.text || '',
+                }),
+                confirmText: t('activities.suggestions.plus_one'),
+            };
+        }
+        if (pendingAction.kind === 'edit') {
+            return {
+                title: t('activities.suggestions.confirm_edit_title'),
+                message: t('activities.suggestions.confirm_edit_msg'),
+                confirmText: t('activities.suggestions.save_own'),
+            };
+        }
+        if (pendingAction.kind === 'vote') {
+            return {
+                title: t('activities.suggestions.confirm_vote_title'),
+                message: t('activities.suggestions.confirm_vote_msg'),
+                confirmText: t('activities.suggestions.vote_now'),
+            };
+        }
+        return {
+            title: t('activities.suggestions.confirm_propose_title'),
+            message: t('activities.suggestions.confirm_propose_msg', {
+                proposal: pendingAction.text || '',
+            }),
+            confirmText: t('activities.suggestions.submit_proposal'),
+        };
+    })();
+
+    const successCopy = (() => {
+        if (alreadyVoted) {
+            return {
+                title: t('activities.suggestions.already_voted_title'),
+                message: t('activities.suggestions.already_voted_desc'),
+            };
+        }
+        if (successKind === 'edit') {
+            return {
+                title: t('common.thanks'),
+                message: t('activities.suggestions.edit_recorded'),
+            };
+        }
+        if (successKind === 'proposal') {
+            return {
+                title: t('common.thanks'),
+                message: t('activities.suggestions.proposal_recorded'),
+            };
+        }
+        return {
+            title: t('common.thanks'),
+            message: t('activities.suggestions.vote_recorded'),
+        };
+    })();
 
     const contactFields = (
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
@@ -374,17 +491,20 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-white/40 backdrop-blur-md p-10 rounded-[2.5rem] border border-white/20 shadow-xl text-center space-y-6"
+                className="bg-white/40 backdrop-blur-md p-8 sm:p-10 rounded-[2.5rem] border border-white/20 shadow-xl text-center space-y-6"
             >
                 <div className="text-5xl">{alreadyVoted ? '💡' : '✅'}</div>
                 <h3 className="text-xl font-headers text-forest uppercase tracking-widest">
-                    {alreadyVoted ? t('activities.suggestions.already_voted_title') : t('common.thanks')}
+                    {successCopy.title}
                 </h3>
-                <p className="text-bark/60 text-sm italic">
-                    {alreadyVoted
-                        ? t('activities.suggestions.already_voted_desc')
-                        : t('activities.suggestions.vote_recorded')}
-                </p>
+                <p className="text-bark/60 text-sm italic">{successCopy.message}</p>
+                <button
+                    type="button"
+                    onClick={dismissSuccess}
+                    className="inline-flex items-center justify-center px-8 py-3 bg-forest text-white rounded-full font-headers uppercase tracking-widest text-sm hover:bg-matcha transition-all"
+                >
+                    {t('activities.suggestions.back_to_board')}
+                </button>
             </motion.div>
         );
     }
@@ -545,7 +665,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                                             <button
                                                 type="button"
                                                 disabled={isSubmitting}
-                                                onClick={() => submitCustomProposal(proposal.text, false)}
+                                                onClick={() => requestPlusOne(proposal.text)}
                                                 className="shrink-0 px-4 py-2 rounded-full bg-forest text-white text-xs font-headers uppercase tracking-widest hover:bg-matcha transition-all disabled:opacity-30 disabled:cursor-default"
                                             >
                                                 {t('activities.suggestions.plus_one')}
@@ -621,6 +741,17 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                 confirmText={t('activities.suggestions.delete_own')}
                 cancelText={t('common.cancel', 'Cancelar')}
                 type="danger"
+                zIndex="z-[220]"
+            />
+            <ConfirmModal
+                isOpen={Boolean(pendingAction)}
+                onClose={() => setPendingAction(null)}
+                onConfirm={confirmPendingAction}
+                title={pendingConfirmCopy.title}
+                message={pendingConfirmCopy.message}
+                confirmText={pendingConfirmCopy.confirmText}
+                cancelText={t('common.cancel', 'Cancelar')}
+                type="info"
                 zIndex="z-[220]"
             />
         </div>
