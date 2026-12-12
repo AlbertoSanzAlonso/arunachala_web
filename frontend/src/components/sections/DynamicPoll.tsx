@@ -658,12 +658,14 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                                             </span>
                                         </div>
                                         <div className="flex-1 min-w-0 text-left">
-                                            <p className="text-sm font-medium text-forest break-words">{proposal.text}</p>
-                                            {showProposerNames && proposal.names && proposal.names.length > 0 && (
-                                                <p className="text-[11px] text-bark/60 mt-1.5">
-                                                    {proposal.names.join(' · ')}
-                                                </p>
-                                            )}
+                                            <p className="text-sm text-forest break-words">
+                                                <span className="font-medium">{proposal.text}</span>
+                                                {showProposerNames && proposal.names && proposal.names.length > 0 && (
+                                                    <span className="text-[11px] font-normal text-bark/60 whitespace-nowrap">
+                                                        {' · '}{proposal.names.join(' · ')}
+                                                    </span>
+                                                )}
+                                            </p>
                                         </div>
                                         {isMine ? (
                                             <div className="shrink-0 flex flex-col sm:flex-row gap-2">
