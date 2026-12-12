@@ -14,6 +14,12 @@ interface Activity {
     image_url: string | null;
     translations?: any;
     activity_data?: any;
+    user_comments?: {
+        text?: string;
+        option?: string;
+        votes?: number;
+        names?: string[];
+    }[];
 }
 
 interface UserSuggestion {
@@ -62,7 +68,17 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
     const [customText, setCustomText] = useState('');
     const [contactName, setContactName] = useState(storedContact.name);
     const [contact, setContact] = useState(storedContact.contact);
-    const [customProposals, setCustomProposals] = useState<CustomProposal[]>([]);
+    const seedProposals = (): CustomProposal[] => {
+        const comments = activity.user_comments || [];
+        return comments
+            .filter((c) => c.option === 'custom' && (c.text || '').trim())
+            .map((c) => ({
+                text: (c.text || '').trim(),
+                votes: c.votes || 1,
+                names: Array.isArray(c.names) ? c.names : undefined,
+            }));
+    };
+    const [customProposals, setCustomProposals] = useState<CustomProposal[]>(seedProposals);
     const [loadingProposals, setLoadingProposals] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
@@ -464,7 +480,11 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                         </p>
                     )}
 
-                    <div className={`space-y-2 sm:space-y-3 ${!showImage ? 'flex-1 basis-[40%] min-h-[7.5rem] overflow-y-auto overscroll-contain custom-scrollbar pr-1' : ''}`}>
+                    <div className={`space-y-2 sm:space-y-3 ${!showImage ? 'flex-1 min-h-[30vh] sm:min-h-[10rem] overflow-y-auto overscroll-contain custom-scrollbar pr-1' : ''}`}>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-forest/40 shrink-0">
+                            {t('activities.suggestions.proposals_heading', 'Propuestas')}
+                            {customProposals.length > 0 ? ` · ${customProposals.length}` : ''}
+                        </p>
                         {loadingProposals && customProposals.length === 0 ? (
                             <p className="text-center text-sm text-bark/40">{t('common.loading', 'Cargando...')}</p>
                         ) : customProposals.length === 0 ? (

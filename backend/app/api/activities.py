@@ -268,6 +268,13 @@ def get_activities(db: Session = Depends(get_db), active_only: bool = True):
                 
                 activity.vote_results = vote_results
                 activity.user_comments = []
+
+                # Ensure visibility flag always exists in JSON (not a DB column)
+                if isinstance(activity.activity_data, dict):
+                    data = dict(activity.activity_data)
+                    if "show_proposer_names" not in data:
+                        data["show_proposer_names"] = False
+                        activity.activity_data = data
                 
                 # Add grouped custom proposals to user_comments
                 p_items = sorted(custom_proposals.values(), key=lambda x: x['votes'], reverse=True)
@@ -285,6 +292,7 @@ def get_activities(db: Session = Depends(get_db), active_only: bool = True):
                 activity.user_comments.extend(regular_comments)
 
                 # Public listing: never expose email/phone; names only if enabled
+                # Proposals themselves are always returned; only names are optional.
                 if active_only:
                     show_names = isinstance(activity.activity_data, dict) and bool(
                         activity.activity_data.get("show_proposer_names")

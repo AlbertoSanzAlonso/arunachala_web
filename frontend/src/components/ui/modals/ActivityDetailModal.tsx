@@ -20,6 +20,12 @@ interface Activity {
     price: string | null;
     image_url: string | null;
     activity_data?: any;
+    user_comments?: {
+        text?: string;
+        option?: string;
+        votes?: number;
+        names?: string[];
+    }[];
 }
 
 interface UserSuggestion {
