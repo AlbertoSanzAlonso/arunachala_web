@@ -527,8 +527,13 @@ export default function DashboardHome() {
 
     const applyShowProposerNames = async (poll: ActivitySuggestion, enabled: boolean) => {
         const token = sessionStorage.getItem('access_token');
+        const applyLocal = (item: ActivitySuggestion) =>
+            item.id === poll.id
+                ? { ...item, activity_data: { ...(item.activity_data || {}), show_proposer_names: enabled } }
+                : item;
+
         try {
-            const res = await fetch(`${API_BASE_URL}/api/activities/${poll.id}/proposer-names`, {
+            let res = await fetch(`${API_BASE_URL}/api/activities/${poll.id}/proposer-names`, {
                 method: 'PATCH',
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -536,17 +541,46 @@ export default function DashboardHome() {
                 },
                 body: JSON.stringify({ enabled }),
             });
+
+            // Fallback hasta que Coolify despliegue el PATCH: GET + merge + PUT sin pisar activity_data
+            if (res.status === 404 || res.status === 405) {
+                const currentRes = await fetch(`${API_BASE_URL}/api/activities/${poll.id}`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!currentRes.ok) {
+                    setNotification({ type: 'error', message: '❌ No se pudo leer la votación actual' });
+                    return;
+                }
+                const current = await currentRes.json();
+                const mergedData = {
+                    ...(current.activity_data || {}),
+                    show_proposer_names: enabled,
+                };
+                const formData = new FormData();
+                formData.append('title', current.title || poll.title);
+                formData.append('type', current.type || poll.type || 'sugerencia');
+                if (current.description != null) formData.append('description', current.description);
+                if (current.location != null) formData.append('location', current.location);
+                if (current.price != null) formData.append('price', current.price);
+                if (current.start_date) formData.append('start_date', String(current.start_date).slice(0, 16));
+                if (current.end_date) formData.append('end_date', String(current.end_date).slice(0, 16));
+                if (typeof current.is_active === 'boolean') formData.append('is_active', String(current.is_active));
+                formData.append('activity_data', JSON.stringify(mergedData));
+
+                res = await fetch(`${API_BASE_URL}/api/activities/${poll.id}`, {
+                    method: 'PUT',
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: formData,
+                });
+            }
+
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
                 setNotification({ type: 'error', message: data.detail || '❌ No se pudo actualizar la visibilidad de nombres' });
                 return;
             }
-            const apply = (item: ActivitySuggestion) =>
-                item.id === poll.id
-                    ? { ...item, activity_data: { ...(item.activity_data || {}), show_proposer_names: enabled } }
-                    : item;
-            setSuggestions((prev) => prev.map(apply));
-            setSelectedPoll((prev) => (prev && prev.id === poll.id ? apply(prev) : prev));
+            setSuggestions((prev) => prev.map(applyLocal));
+            setSelectedPoll((prev) => (prev && prev.id === poll.id ? applyLocal(prev) : prev));
             setNotification({
                 type: 'success',
                 message: enabled
