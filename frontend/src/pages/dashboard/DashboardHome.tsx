@@ -41,6 +41,7 @@ interface ActivitySuggestion {
     title: string;
     description: string;
     type: string;
+    activity_data?: Record<string, any> | null;
     vote_results?: Record<string, number>;
     user_comments?: {
         id?: number;
@@ -524,6 +525,46 @@ export default function DashboardHome() {
         }
     };
 
+    const patchShowProposerNames = async (poll: ActivitySuggestion, enabled: boolean) => {
+        const token = sessionStorage.getItem('access_token');
+        const nextData = {
+            ...(poll.activity_data || {}),
+            show_proposer_names: enabled,
+        };
+        const formData = new FormData();
+        formData.append('title', poll.title);
+        formData.append('type', poll.type || 'sugerencia');
+        if (poll.description) formData.append('description', poll.description);
+        formData.append('activity_data', JSON.stringify(nextData));
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/activities/${poll.id}`, {
+                method: 'PUT',
+                headers: { Authorization: `Bearer ${token}` },
+                body: formData,
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                setNotification({ type: 'error', message: data.detail || '❌ No se pudo actualizar la visibilidad de nombres' });
+                return;
+            }
+            const apply = (item: ActivitySuggestion) =>
+                item.id === poll.id
+                    ? { ...item, activity_data: { ...(item.activity_data || {}), show_proposer_names: enabled } }
+                    : item;
+            setSuggestions((prev) => prev.map(apply));
+            setSelectedPoll((prev) => (prev ? apply(prev) : prev));
+            setNotification({
+                type: 'success',
+                message: enabled
+                    ? '✅ Nombres visibles en la web pública'
+                    : '✅ Nombres ocultos en la web pública',
+            });
+        } catch {
+            setNotification({ type: 'error', message: '❌ Error al actualizar' });
+        }
+    };
+
     const deleteActivePoll = async (id: number) => {
         setConfirmAction({
             title: 'Retirar Votación',
@@ -848,6 +889,21 @@ export default function DashboardHome() {
                                             );
                                         })}
                                     </div>
+
+                                    <label className="flex items-start gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={Boolean(item.activity_data?.show_proposer_names)}
+                                            onChange={(e) => patchShowProposerNames(item, e.target.checked)}
+                                            className="mt-0.5 w-5 h-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                        />
+                                        <span className="text-sm font-semibold text-gray-800">
+                                            Mostrar nombres en la web pública
+                                            <span className="block text-xs font-medium text-gray-500 mt-0.5">
+                                                Si está desactivado, el público solo ve propuestas y votos, sin nombres.
+                                            </span>
+                                        </span>
+                                    </label>
 
                                     {item.user_comments && item.user_comments.length > 0 && (
                                         <button
@@ -1316,7 +1372,7 @@ export default function DashboardHome() {
                         <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
                             <Transition.Child
                                 as="div"
-                                className="w-full max-w-6xl"
+                                className="w-[min(98vw,96rem)] max-w-[96rem]"
                                 enter="ease-out duration-300"
                                 enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 enterTo="opacity-100 translate-y-0 sm:scale-100"
@@ -1325,10 +1381,10 @@ export default function DashboardHome() {
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
                                 <Dialog.Panel
-                                    className="relative transform overflow-hidden rounded-[32px] bg-white text-left shadow-2xl transition-all w-full min-w-0 border border-gray-100 flex flex-col max-h-[90vh]"
-                                    style={{ width: 'min(96vw, 72rem)', maxWidth: '72rem' }}
+                                    className="relative transform overflow-hidden rounded-[32px] bg-white text-left shadow-2xl transition-all w-full min-w-0 border border-gray-100 flex flex-col max-h-[94vh]"
+                                    style={{ width: 'min(98vw, 96rem)', maxWidth: '96rem' }}
                                 >
-                                    <div className="px-6 sm:px-10 py-6 border-b border-gray-100 shrink-0">
+                                    <div className="px-6 sm:px-10 py-6 border-b border-gray-100 shrink-0 space-y-4">
                                         <div className="flex justify-between items-start gap-4">
                                             <div>
                                                 <h3 className="text-2xl font-black text-gray-900 mb-1">Comentarios y Propuestas</h3>
@@ -1344,11 +1400,27 @@ export default function DashboardHome() {
                                                 <XMarkIcon className="h-6 w-6" />
                                             </button>
                                         </div>
+                                        {selectedPoll && (
+                                            <label className="flex items-start gap-3 p-3 rounded-2xl bg-primary-50/60 border border-primary-100 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={Boolean(selectedPoll.activity_data?.show_proposer_names)}
+                                                    onChange={(e) => patchShowProposerNames(selectedPoll, e.target.checked)}
+                                                    className="mt-0.5 w-5 h-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                                />
+                                                <span className="text-sm font-semibold text-gray-800">
+                                                    Mostrar nombres en la web pública
+                                                    <span className="block text-xs font-medium text-gray-500 mt-0.5">
+                                                        Si está desactivado, el resto de usuarios solo ve propuestas y votos, sin nombres.
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        )}
                                     </div>
 
                                     <div className="px-6 sm:px-10 py-6 overflow-y-auto custom-scrollbar flex-1">
                                         {selectedPoll?.user_comments && selectedPoll.user_comments.length > 0 ? (
-                                            <div className="space-y-4">
+                                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                                             {selectedPoll.user_comments.map((comment, idx) => {
                                                 const key = pollProposalKey(comment);
                                                 const isEditing = editingPollProposalKey === key;

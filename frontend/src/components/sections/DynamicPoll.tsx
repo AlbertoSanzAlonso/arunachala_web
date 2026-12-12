@@ -453,7 +453,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
             )}
 
             {isOpenBoard && (
-                <div className={`max-w-xl mx-auto w-full ${hasFixedOptions ? 'pt-4 border-t border-forest/10' : ''} ${!showImage ? 'flex-1 min-h-0 flex flex-col' : 'space-y-8'}`}>
+                <div className={`max-w-3xl mx-auto w-full ${hasFixedOptions ? 'pt-4 border-t border-forest/10' : ''} ${!showImage ? 'flex-1 min-h-0 flex flex-col' : 'space-y-8'}`}>
                     {hasFixedOptions && (
                         <p className={`text-center text-sm text-bark/60 italic ${!showImage ? 'shrink-0 mb-3' : ''}`}>
                             {t('activities.suggestions.or_propose')}

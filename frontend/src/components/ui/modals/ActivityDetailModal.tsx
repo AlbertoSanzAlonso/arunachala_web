@@ -97,7 +97,7 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
             <motion.div
                 initial={{ scale: 0.9, opacity: 0, y: 20 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col relative"
+                className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-6xl max-h-[92vh] overflow-hidden flex flex-col relative"
                 onClick={e => e.stopPropagation()}
             >
                 <div className="absolute top-4 right-4 md:top-6 md:right-6 z-[110] flex gap-2">

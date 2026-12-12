@@ -1197,7 +1197,7 @@ export default function ActivityManager() {
                         <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
                             <Transition.Child
                                 as="div"
-                                className="w-full max-w-6xl"
+                                className="w-[min(98vw,96rem)] max-w-[96rem]"
                                 enter="ease-out duration-300"
                                 enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 enterTo="opacity-100 translate-y-0 sm:scale-100"
@@ -1206,8 +1206,8 @@ export default function ActivityManager() {
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
                                 <Dialog.Panel
-                                    className="bg-white rounded-3xl w-full relative shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-                                    style={{ width: 'min(96vw, 72rem)', maxWidth: '72rem' }}
+                                    className="bg-white rounded-3xl w-full relative shadow-2xl overflow-hidden flex flex-col max-h-[94vh]"
+                                    style={{ width: 'min(98vw, 96rem)', maxWidth: '96rem' }}
                                 >
                                     <div className="p-5 sm:p-8 border-b flex justify-between items-center bg-gray-50/50 shrink-0">
                                         <div className="flex items-center gap-3">
