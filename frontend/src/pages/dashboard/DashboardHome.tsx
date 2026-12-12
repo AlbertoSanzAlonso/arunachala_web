@@ -32,6 +32,7 @@ interface ActivityItem {
 interface SuggestionSupporter {
     name?: string | null;
     contact?: string | null;
+    id?: number;
 }
 
 interface ActivitySuggestion {
@@ -41,6 +42,7 @@ interface ActivitySuggestion {
     type: string;
     vote_results?: Record<string, number>;
     user_comments?: {
+        id?: number;
         text: string;
         option: string;
         date: string;
@@ -48,6 +50,7 @@ interface ActivitySuggestion {
         contact_name?: string | null;
         contact?: string | null;
         supporters?: SuggestionSupporter[];
+        suggestion_ids?: number[];
     }[];
 }
 
@@ -223,6 +226,65 @@ export default function DashboardHome() {
                 setConfirmAction(null);
             }
         });
+    };
+
+    const deletePollProposal = async (comment: NonNullable<ActivitySuggestion['user_comments']>[number]) => {
+        if (!selectedPoll) return;
+        const token = sessionStorage.getItem('access_token');
+        const label = comment.text?.slice(0, 60) || 'esta propuesta';
+        if (!window.confirm(`¿Eliminar "${label}"? Se borrarán todos los votos asociados.`)) return;
+
+        try {
+            let res: Response;
+            if (comment.option === 'custom') {
+                const qs = new URLSearchParams({
+                    activity_id: String(selectedPoll.id),
+                    text: comment.text,
+                });
+                res = await fetch(`${API_BASE_URL}/api/suggestions/custom-group?${qs}`, {
+                    method: 'DELETE',
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+            } else if (comment.id) {
+                res = await fetch(`${API_BASE_URL}/api/suggestions/${comment.id}`, {
+                    method: 'DELETE',
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+            } else {
+                setNotification({ type: 'error', message: '❌ No se pudo identificar la propuesta' });
+                return;
+            }
+
+            if (res.ok) {
+                setSelectedPoll((prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              user_comments: (prev.user_comments || []).filter((c) => c !== comment),
+                          }
+                        : prev
+                );
+                setSuggestions((prev) =>
+                    prev.map((s) =>
+                        s.id === selectedPoll.id
+                            ? {
+                                  ...s,
+                                  user_comments: (s.user_comments || []).filter(
+                                      (c) => !(c.option === comment.option && c.text === comment.text && c.date === comment.date)
+                                  ),
+                              }
+                            : s
+                    )
+                );
+                setNotification({ type: 'success', message: '✅ Propuesta eliminada' });
+                fetchData();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                setNotification({ type: 'error', message: data.detail || '❌ Error al eliminar' });
+            }
+        } catch {
+            setNotification({ type: 'error', message: '❌ Error al eliminar' });
+        }
     };
 
     const shareGeneralProposal = async (id: number, notify = shareNotifySubscribers) => {
@@ -1158,9 +1220,10 @@ export default function DashboardHome() {
                     </Transition.Child>
 
                     <div className="fixed inset-0 z-10 overflow-y-auto">
-                        <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+                        <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
                             <Transition.Child
                                 as="div"
+                                className="w-full max-w-5xl"
                                 enter="ease-out duration-300"
                                 enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 enterTo="opacity-100 translate-y-0 sm:scale-100"
@@ -1168,28 +1231,29 @@ export default function DashboardHome() {
                                 leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
-                                <Dialog.Panel className="relative transform overflow-hidden rounded-[40px] bg-white text-left shadow-2xl transition-all sm:my-8 w-full max-w-2xl border border-gray-100 flex flex-col max-h-[80vh]">
-                                    <div className="p-10 pb-6 border-b border-gray-100 shrink-0">
-                                        <div className="flex justify-between items-start">
+                                <Dialog.Panel className="relative transform overflow-hidden rounded-[32px] bg-white text-left shadow-2xl transition-all w-full border border-gray-100 flex flex-col max-h-[90vh]">
+                                    <div className="px-6 sm:px-8 py-5 border-b border-gray-100 shrink-0">
+                                        <div className="flex justify-between items-start gap-4">
                                             <div>
                                                 <h3 className="text-2xl font-black text-gray-900 mb-1">Comentarios y Propuestas</h3>
                                                 <p className="text-gray-500 italic text-sm">{selectedPoll?.title}</p>
                                             </div>
-                                            <button onClick={() => setShowPollComments(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors">
+                                            <button onClick={() => setShowPollComments(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors shrink-0">
                                                 <XMarkIcon className="h-6 w-6" />
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div className="px-10 py-6 overflow-y-auto custom-scrollbar flex-1 space-y-4">
+                                    <div className="px-6 sm:px-8 py-5 overflow-y-auto custom-scrollbar flex-1">
                                         {selectedPoll?.user_comments && selectedPoll.user_comments.length > 0 ? (
-                                            selectedPoll.user_comments.map((comment, idx) => (
-                                                <div key={idx} className="bg-gray-50 rounded-2xl p-6 border border-gray-100 relative">
-                                                    <div className="flex justify-between items-start mb-3">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {selectedPoll.user_comments.map((comment, idx) => (
+                                                <div key={idx} className="bg-gray-50 rounded-2xl p-5 border border-gray-100 relative h-full flex flex-col">
+                                                    <div className="flex justify-between items-start mb-3 gap-2">
                                                         <span className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full ${comment.option === 'custom' ? 'bg-primary-100 text-primary-700' : 'bg-gray-200 text-gray-600'}`}>
                                                             {comment.option === 'custom' ? 'Propuesta Pública' : comment.option}
                                                         </span>
-                                                        <span className="text-[10px] text-gray-400 font-bold">
+                                                        <span className="text-[10px] text-gray-400 font-bold whitespace-nowrap">
                                                             {new Date(comment.date).toLocaleDateString('es-ES')}
                                                         </span>
                                                     </div>
@@ -1214,8 +1278,19 @@ export default function DashboardHome() {
                                                             ))}
                                                         </ul>
                                                     )}
+                                                    <div className="mt-auto pt-4 flex justify-end">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => deletePollProposal(comment)}
+                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-full border border-red-100 transition-all"
+                                                        >
+                                                            <TrashIcon className="w-3.5 h-3.5" />
+                                                            Eliminar
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                            ))
+                                            ))}
+                                            </div>
                                         ) : (
                                             <div className="text-center py-10">
                                                 <p className="text-gray-400 italic">No hay comentarios registrados para esta votación.</p>

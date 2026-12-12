@@ -403,6 +403,7 @@
       "placeholder_comments": "Tell us more...",
       "voto_unit": "vote",
       "voto_plural": "votes",
+      "votes_total_hint": "Total votes: proposer + everyone who supported",
       "label_custom_tag": "Do you have any idea?",
       "custom_title": "Send us your proposal",
       "custom_subtitle": "If you are looking for something specific that is not on the list above, tell us here.",
@@ -429,7 +430,13 @@
       "contact_label": "Your contact (optional)",
       "contact_placeholder": "Email or phone",
       "contact_hint": "Name is required; email or phone is optional.",
-      "contact_required": "Please enter your name to continue."
+      "contact_required": "Please enter your name to continue.",
+      "edit_own": "Edit",
+      "delete_own": "Delete",
+      "save_own": "Save changes",
+      "editing_own": "You are editing your proposal.",
+      "confirm_delete_own": "Delete your proposal? This cannot be undone.",
+      "delete_own_error": "Could not delete your proposal."
     },
     "subscription": {
       "title": "Receive our news",

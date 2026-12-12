@@ -25,6 +25,7 @@ interface UserSuggestion {
 interface CustomProposal {
     text: string;
     votes: number;
+    names?: string[];
 }
 
 interface DynamicPollProps {
@@ -73,12 +74,14 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
             return null;
         }
     });
+    const [isEditing, setIsEditing] = useState(false);
 
     const isMultiple = activity.activity_data?.allow_multiple || false;
     const allowCustom = Boolean(activity.activity_data?.allow_custom);
     const pollOptions = activity.activity_data?.options || [];
     const isOpenBoard = allowCustom || pollOptions.length === 0;
     const hasFixedOptions = pollOptions.length > 0;
+    const showProposerNames = Boolean(activity.activity_data?.show_proposer_names);
     const hasName = Boolean(contactName.trim());
 
     const options = pollOptions.map((o: any, index: number) => {
@@ -100,10 +103,11 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         activity.activity_data?.custom_field_label ||
         t('activities.suggestions.custom_label');
 
-    const rememberMyProposal = (text: string) => {
+    const rememberMyProposal = (text: string | null) => {
         setMyProposal(text);
         try {
-            sessionStorage.setItem(voteStorageKey(activity.id), text);
+            if (text) sessionStorage.setItem(voteStorageKey(activity.id), text);
+            else sessionStorage.removeItem(voteStorageKey(activity.id));
         } catch {
             /* ignore */
         }
@@ -142,37 +146,109 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         }
     }, [activity.id, isOpenBoard]);
 
+    const fetchMySuggestion = useCallback(async () => {
+        if (!isOpenBoard) return;
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/suggestions/mine/${activity.id}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.custom_suggestion) {
+                rememberMyProposal(data.custom_suggestion);
+                if (data.contact_name) setContactName(data.contact_name);
+                if (data.contact) setContact(data.contact);
+                rememberContact(data.contact_name || '', data.contact || '');
+            } else if (data === null) {
+                rememberMyProposal(null);
+            }
+        } catch (error) {
+            console.error('Error loading my suggestion:', error);
+        }
+    }, [activity.id, isOpenBoard]);
+
     useEffect(() => {
         fetchCustomProposals();
-    }, [fetchCustomProposals]);
+        fetchMySuggestion();
+    }, [fetchCustomProposals, fetchMySuggestion]);
 
-    const submitCustomProposal = async (text: string) => {
+    const startEdit = (text: string) => {
+        setCustomText(text);
+        setIsEditing(true);
+        setSubmitError(null);
+    };
+
+    const cancelEdit = () => {
+        setCustomText('');
+        setIsEditing(false);
+        setSubmitError(null);
+    };
+
+    const deleteMyProposal = async () => {
+        if (!window.confirm(t('activities.suggestions.confirm_delete_own'))) return;
+        setIsSubmitting(true);
+        setSubmitError(null);
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/suggestions/mine/${activity.id}`, {
+                method: 'DELETE',
+            });
+            if (res.ok) {
+                rememberMyProposal(null);
+                cancelEdit();
+                await fetchCustomProposals();
+                onVote();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                setSubmitError(data.detail || t('activities.suggestions.delete_own_error'));
+            }
+        } catch (error) {
+            console.error('Error deleting my proposal:', error);
+            setSubmitError(t('activities.suggestions.delete_own_error'));
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const submitCustomProposal = async (text: string, asEdit = false) => {
         const trimmed = text.trim();
         if (!trimmed) return;
         if (!requireName()) return;
 
         const name = contactName.trim();
         const contactValue = contact.trim();
+        const editing = asEdit;
 
         setIsSubmitting(true);
         setSubmitError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/suggestions`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    activity_id: activity.id,
-                    activity_type: 'custom',
-                    custom_suggestion: trimmed,
-                    contact_name: name,
-                    contact: contactValue || null,
-                }),
-            });
+            const response = await fetch(
+                editing
+                    ? `${API_BASE_URL}/api/suggestions/mine/${activity.id}`
+                    : `${API_BASE_URL}/api/suggestions`,
+                {
+                    method: editing ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(
+                        editing
+                            ? {
+                                  custom_suggestion: trimmed,
+                                  contact_name: name,
+                                  contact: contactValue || null,
+                              }
+                            : {
+                                  activity_id: activity.id,
+                                  activity_type: 'custom',
+                                  custom_suggestion: trimmed,
+                                  contact_name: name,
+                                  contact: contactValue || null,
+                              }
+                    ),
+                }
+            );
 
             if (response.ok) {
                 rememberMyProposal(trimmed);
                 rememberContact(name, contactValue);
                 setCustomText('');
+                setIsEditing(false);
                 await fetchCustomProposals();
                 onVote();
             } else {
@@ -237,7 +313,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
 
     const handleCustomSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        await submitCustomProposal(customText);
+        await submitCustomProposal(customText, isEditing);
     };
 
     const contactFields = (
@@ -395,51 +471,118 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                                 return (
                                     <div
                                         key={proposal.text}
-                                        className={`w-full px-4 py-4 md:px-6 md:py-5 rounded-2xl border-2 flex items-center justify-between gap-4 ${isMine ? 'border-matcha bg-matcha/10' : 'border-forest/5 bg-white/50'}`}
+                                        className={`w-full px-4 py-4 md:px-6 md:py-5 rounded-2xl border-2 flex items-center justify-between gap-3 ${isMine ? 'border-matcha bg-matcha/10' : 'border-forest/5 bg-white/50'}`}
                                     >
+                                        <div
+                                            className="shrink-0 flex flex-col items-center justify-center min-w-[3.25rem] px-2 py-1.5 rounded-xl bg-matcha/15"
+                                            title={t('activities.suggestions.votes_total_hint')}
+                                            aria-label={`${proposal.votes} ${proposal.votes === 1 ? t('activities.suggestions.voto_unit') : t('activities.suggestions.voto_plural')}`}
+                                        >
+                                            <span className="text-lg md:text-xl font-headers font-bold text-forest tabular-nums leading-none">
+                                                {proposal.votes}
+                                            </span>
+                                            <span className="text-[9px] font-bold uppercase tracking-widest text-matcha mt-1">
+                                                {proposal.votes === 1
+                                                    ? t('activities.suggestions.voto_unit')
+                                                    : t('activities.suggestions.voto_plural')}
+                                            </span>
+                                        </div>
                                         <div className="flex-1 min-w-0 text-left">
                                             <p className="text-sm font-medium text-forest break-words">{proposal.text}</p>
-                                            <p className="text-[10px] font-bold text-matcha mt-1">
-                                                {proposal.votes} {proposal.votes === 1 ? t('activities.suggestions.voto_unit') : t('activities.suggestions.voto_plural')}
-                                            </p>
+                                            {showProposerNames && proposal.names && proposal.names.length > 0 && (
+                                                <p className="text-[11px] text-bark/60 mt-1.5">
+                                                    {proposal.names.join(' · ')}
+                                                </p>
+                                            )}
                                         </div>
-                                        <button
-                                            type="button"
-                                            disabled={isSubmitting || isMine}
-                                            onClick={() => submitCustomProposal(proposal.text)}
-                                            className="shrink-0 px-4 py-2 rounded-full bg-forest text-white text-xs font-headers uppercase tracking-widest hover:bg-matcha transition-all disabled:opacity-30 disabled:cursor-default"
-                                        >
-                                            {isMine ? t('activities.suggestions.supported') : t('activities.suggestions.plus_one')}
-                                        </button>
+                                        {isMine ? (
+                                            <div className="shrink-0 flex flex-col sm:flex-row gap-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={isSubmitting}
+                                                    onClick={() => startEdit(proposal.text)}
+                                                    className="px-3 py-2 rounded-full border border-forest/20 text-forest text-[10px] font-headers uppercase tracking-widest hover:bg-forest hover:text-white transition-all disabled:opacity-30"
+                                                >
+                                                    {t('activities.suggestions.edit_own')}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={isSubmitting}
+                                                    onClick={deleteMyProposal}
+                                                    className="px-3 py-2 rounded-full border border-red-200 text-red-600 text-[10px] font-headers uppercase tracking-widest hover:bg-red-50 transition-all disabled:opacity-30"
+                                                >
+                                                    {t('activities.suggestions.delete_own')}
+                                                </button>
+                                            </div>
+                                        ) : myProposal ? (
+                                            <span className="shrink-0 px-3 py-2 text-[10px] font-headers uppercase tracking-widest text-bark/30">
+                                                {t('activities.suggestions.supported')}
+                                            </span>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                disabled={isSubmitting}
+                                                onClick={() => submitCustomProposal(proposal.text, false)}
+                                                className="shrink-0 px-4 py-2 rounded-full bg-forest text-white text-xs font-headers uppercase tracking-widest hover:bg-matcha transition-all disabled:opacity-30 disabled:cursor-default"
+                                            >
+                                                {t('activities.suggestions.plus_one')}
+                                            </button>
+                                        )}
                                     </div>
                                 );
                             })
                         )}
                     </div>
 
-                    <form onSubmit={handleCustomSubmit} className="space-y-4">
-                        <div className="space-y-2">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-forest/50 ml-1">{proposalLabel}</label>
-                            <input
-                                type="text"
-                                value={customText}
-                                onChange={(e) => setCustomText(e.target.value)}
-                                placeholder={t('activities.suggestions.placeholder_custom_poll')}
-                                className="w-full bg-white/50 border border-forest/10 rounded-2xl px-6 py-4 text-bark text-sm focus:border-matcha focus:ring-4 focus:ring-matcha/10 outline-none transition-all"
-                            />
-                        </div>
+                    {(isEditing || !myProposal) && (
+                        <form onSubmit={handleCustomSubmit} className="space-y-4">
+                            {isEditing && (
+                                <p className="text-xs font-medium text-matcha">
+                                    {t('activities.suggestions.editing_own')}
+                                </p>
+                            )}
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold uppercase tracking-widest text-forest/50 ml-1">{proposalLabel}</label>
+                                <input
+                                    type="text"
+                                    value={customText}
+                                    onChange={(e) => setCustomText(e.target.value)}
+                                    placeholder={t('activities.suggestions.placeholder_custom_poll')}
+                                    className="w-full bg-white/50 border border-forest/10 rounded-2xl px-6 py-4 text-bark text-sm focus:border-matcha focus:ring-4 focus:ring-matcha/10 outline-none transition-all"
+                                />
+                            </div>
 
-                        {!hasFixedOptions && contactFields}
+                            {!hasFixedOptions && contactFields}
 
-                        <button
-                            type="submit"
-                            disabled={isSubmitting || !customText.trim() || !hasName}
-                            className="w-full py-4 bg-forest text-white rounded-full font-headers uppercase tracking-widest text-sm hover:bg-matcha hover:shadow-xl hover:-translate-y-1 transition-all duration-300 disabled:opacity-20"
-                        >
-                            {isSubmitting ? t('common.sending') : t('activities.suggestions.submit_proposal')}
-                        </button>
-                        {submitError && <p className="text-red-500 text-xs text-center font-bold animate-pulse">⚠️ {submitError}</p>}
-                    </form>
+                            <div className={`flex gap-3 ${isEditing ? 'flex-col sm:flex-row' : ''}`}>
+                                <button
+                                    type="submit"
+                                    disabled={isSubmitting || !customText.trim() || !hasName}
+                                    className="flex-1 py-4 bg-forest text-white rounded-full font-headers uppercase tracking-widest text-sm hover:bg-matcha hover:shadow-xl hover:-translate-y-1 transition-all duration-300 disabled:opacity-20"
+                                >
+                                    {isSubmitting
+                                        ? t('common.sending')
+                                        : isEditing
+                                            ? t('activities.suggestions.save_own')
+                                            : t('activities.suggestions.submit_proposal')}
+                                </button>
+                                {isEditing && (
+                                    <button
+                                        type="button"
+                                        disabled={isSubmitting}
+                                        onClick={cancelEdit}
+                                        className="px-6 py-4 border-2 border-forest/10 text-forest rounded-full font-headers uppercase tracking-widest text-sm hover:bg-forest/5 transition-all disabled:opacity-20"
+                                    >
+                                        {t('common.cancel', 'Cancelar')}
+                                    </button>
+                                )}
+                            </div>
+                            {submitError && <p className="text-red-500 text-xs text-center font-bold animate-pulse">⚠️ {submitError}</p>}
+                        </form>
+                    )}
+                    {!isEditing && myProposal && submitError && (
+                        <p className="text-red-500 text-xs text-center font-bold animate-pulse">⚠️ {submitError}</p>
+                    )}
                 </div>
             )}
         </div>

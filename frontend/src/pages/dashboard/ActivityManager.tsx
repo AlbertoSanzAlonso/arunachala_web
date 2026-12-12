@@ -24,13 +24,15 @@ interface Activity {
     activity_data?: any;
     vote_results?: Record<string, number>;
     user_comments?: {
+        id?: number;
         text: string;
         option: string;
         date: string;
         votes?: number;
         contact_name?: string | null;
         contact?: string | null;
-        supporters?: { name?: string | null; contact?: string | null }[];
+        supporters?: { name?: string | null; contact?: string | null; id?: number }[];
+        suggestion_ids?: number[];
     }[];
 }
 
@@ -52,7 +54,7 @@ const AVAILABLE_ICONS = [
     '🎨', '📚', '🍵', '🍶', '🕯️', '🦋', '🌈', '💫', '🌻', '🧠', '❤️', '🌊'
 ];
 
-const PollOptionsEditor = ({ options, setOptions, allowCustom, setAllowCustom, customFieldLabel, setCustomFieldLabel, allowMultiple, setAllowMultiple }: { options: any[], setOptions: (o: any[]) => void, allowCustom: boolean, setAllowCustom: (a: boolean) => void, customFieldLabel: string, setCustomFieldLabel: (l: string) => void, allowMultiple: boolean, setAllowMultiple: (m: boolean) => void }) => {
+const PollOptionsEditor = ({ options, setOptions, allowCustom, setAllowCustom, customFieldLabel, setCustomFieldLabel, allowMultiple, setAllowMultiple, showProposerNames, setShowProposerNames }: { options: any[], setOptions: (o: any[]) => void, allowCustom: boolean, setAllowCustom: (a: boolean) => void, customFieldLabel: string, setCustomFieldLabel: (l: string) => void, allowMultiple: boolean, setAllowMultiple: (m: boolean) => void, showProposerNames: boolean, setShowProposerNames: (v: boolean) => void }) => {
     const [newOption, setNewOption] = useState('');
     const [showIconPicker, setShowIconPicker] = useState<number | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -209,6 +211,19 @@ const PollOptionsEditor = ({ options, setOptions, allowCustom, setAllowCustom, c
                     <span className="group-hover:text-primary-700 transition-colors">Permitir respuesta múltiple (seleccionar varias opciones)</span>
                 </label>
 
+                <label className="flex items-center gap-3 text-sm font-semibold text-gray-800 cursor-pointer group mt-4">
+                    <input
+                        type="checkbox"
+                        checked={showProposerNames}
+                        onChange={(e) => setShowProposerNames(e.target.checked)}
+                        className="w-6 h-6 rounded-md border-gray-300 text-primary-600 focus:ring-primary-500 transition-all cursor-pointer shadow-sm"
+                    />
+                    <span className="group-hover:text-primary-700 transition-colors">
+                        Mostrar nombres en la web pública
+                        <span className="block text-xs font-medium text-gray-500 mt-0.5">Si está desactivado, el público solo ve propuestas y votos, sin nombres.</span>
+                    </span>
+                </label>
+
                 {allowCustom && (
                     <div className="mt-5 pl-9 p-4 bg-white rounded-xl border border-primary-100 shadow-inner animate-in fade-in slide-in-from-top-2 duration-300">
                         <label className="block text-[11px] font-bold text-primary-600 uppercase tracking-widest mb-2.5">
@@ -271,6 +286,7 @@ export default function ActivityManager() {
     const [pollOptions, setPollOptions] = useState<{ text: string; icon?: string }[]>([]);
     const [allowCustomSuggestions, setAllowCustomSuggestions] = useState(false);
     const [allowMultipleSelections, setAllowMultipleSelections] = useState(false);
+    const [showProposerNames, setShowProposerNames] = useState(false);
     const [customFieldLabel, setCustomFieldLabel] = useState('');
 
 
@@ -386,7 +402,11 @@ export default function ActivityManager() {
                 options: pollOptions, 
                 allow_custom: allowCustomSuggestions,
                 allow_multiple: allowMultipleSelections,
-                custom_field_label: customFieldLabel
+                show_proposer_names: showProposerNames,
+                custom_field_label: customFieldLabel,
+                ...(editingItem?.activity_data?.subscribers_notified_at
+                    ? { subscribers_notified_at: editingItem.activity_data.subscribers_notified_at }
+                    : {}),
             };
 
             formData.append('activity_data', JSON.stringify(activityDataObj));
@@ -416,6 +436,54 @@ export default function ActivityManager() {
             addToast('error', 'Error al guardar');
         } finally {
             setIsSaving(false);
+        }
+    };
+
+    const handleDeleteProposal = async (comment: NonNullable<Activity['user_comments']>[number]) => {
+        if (!editingItem) return;
+        const label = comment.text?.slice(0, 60) || 'esta propuesta';
+        if (!window.confirm(`¿Eliminar "${label}"? Se borrarán todos los votos asociados.`)) return;
+
+        const token = sessionStorage.getItem('access_token');
+        try {
+            let res: Response;
+            if (comment.option === 'custom') {
+                const qs = new URLSearchParams({
+                    activity_id: String(editingItem.id),
+                    text: comment.text,
+                });
+                res = await fetch(`${API_URL}/api/suggestions/custom-group?${qs}`, {
+                    method: 'DELETE',
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+            } else if (comment.id) {
+                res = await fetch(`${API_URL}/api/suggestions/${comment.id}`, {
+                    method: 'DELETE',
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+            } else {
+                addToast('error', 'No se pudo identificar la propuesta');
+                return;
+            }
+
+            if (res.ok) {
+                addToast('success', 'Propuesta eliminada');
+                setEditingItem((prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              user_comments: (prev.user_comments || []).filter((c) => c !== comment),
+                          }
+                        : prev
+                );
+                await fetchItems();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                addToast('error', data.detail || 'Error al eliminar');
+            }
+        } catch (error) {
+            console.error(error);
+            addToast('error', 'Error al eliminar');
         }
     };
 
@@ -492,6 +560,7 @@ export default function ActivityManager() {
             setPollOptions(options);
             setAllowCustomSuggestions(ad.allow_custom || false);
             setAllowMultipleSelections(ad.allow_multiple || false);
+            setShowProposerNames(Boolean(ad.show_proposer_names));
             setCustomFieldLabel(ad.custom_field_label || '');
         } else setHasReminder(ad.has_reminder || false);
 
@@ -517,6 +586,7 @@ export default function ActivityManager() {
         setPollOptions([]);
         setAllowCustomSuggestions(false);
         setAllowMultipleSelections(false);
+        setShowProposerNames(false);
         setCustomFieldLabel('');
 
         setShowCloseConfirm(false);
@@ -692,9 +762,10 @@ export default function ActivityManager() {
                     </Transition.Child>
 
                     <div className="fixed inset-0 z-10 overflow-y-auto">
-                        <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+                        <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
                             <Transition.Child
                                 as="div"
+                                className="w-full max-w-6xl"
                                 enter="ease-out duration-300"
                                 enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 enterTo="opacity-100 translate-y-0 sm:scale-100"
@@ -702,8 +773,8 @@ export default function ActivityManager() {
                                 leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
-                                <Dialog.Panel className="relative transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full max-w-4xl min-h-[500px] flex flex-col">
-                                    <div className="flex justify-between items-center p-6 border-b">
+                                <Dialog.Panel className="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-h-[92vh] flex flex-col">
+                                    <div className="flex justify-between items-center px-6 py-4 border-b shrink-0">
                                         <Dialog.Title as="h2" className="text-xl font-bold">
                                             {editingItem ? 'Editar' : 'Nueva'} {
                                                 activeTab === 'sugerencias' ? 'Sugerencia' : 'Actividad'
@@ -713,8 +784,8 @@ export default function ActivityManager() {
                                             <XMarkIcon className="h-6 w-6 text-gray-400" />
                                         </button>
                                     </div>
-                                    <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                                    <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 min-h-0">
+                                        <div className={`grid grid-cols-1 gap-5 mb-6 ${activeTab === 'sugerencias' ? 'lg:grid-cols-2' : 'md:grid-cols-2'}`}>
                                             {activeTab !== 'sugerencias' && (
                                                 <div className="md:col-span-2">
                                                     <label className="block text-sm font-semibold text-gray-700 mb-1">Tipo de actividad</label>
@@ -738,7 +809,7 @@ export default function ActivityManager() {
                                                     </select>
                                                 </div>
                                             )}
-                                            <div className="md:col-span-2">
+                                            <div className={activeTab === 'sugerencias' ? 'lg:col-span-2' : 'md:col-span-2'}>
                                                 <label className="block text-sm font-semibold text-gray-700 mb-1">Título de la actividad</label>
                                                 <input
                                                     type="text"
@@ -750,10 +821,10 @@ export default function ActivityManager() {
                                                 />
                                             </div>
 
-                                            <div className="md:col-span-2">
+                                            <div className={activeTab === 'sugerencias' ? 'lg:col-span-2' : 'md:col-span-2'}>
                                                 <label className="block text-sm font-semibold text-gray-700 mb-1">Descripción</label>
                                                 <textarea
-                                                    rows={4}
+                                                    rows={activeTab === 'sugerencias' ? 2 : 4}
                                                     value={description}
                                                     onChange={e => setDescription(e.target.value)}
                                                     className="block w-full rounded-xl border-gray-200 bg-white p-3.5 shadow-sm focus:ring-4 focus:ring-primary-50/50 focus:border-primary-500 transition-all font-medium text-gray-900"
@@ -809,7 +880,7 @@ export default function ActivityManager() {
 
 
                                             {activeTab === 'sugerencias' && (
-                                                <div className="md:col-span-2">
+                                                <div className="lg:row-span-2">
                                                     <PollOptionsEditor
                                                         options={pollOptions}
                                                         setOptions={setPollOptions}
@@ -817,6 +888,8 @@ export default function ActivityManager() {
                                                         setAllowCustom={setAllowCustomSuggestions}
                                                         allowMultiple={allowMultipleSelections}
                                                         setAllowMultiple={setAllowMultipleSelections}
+                                                        showProposerNames={showProposerNames}
+                                                        setShowProposerNames={setShowProposerNames}
                                                         customFieldLabel={customFieldLabel}
                                                         setCustomFieldLabel={setCustomFieldLabel}
                                                     />
@@ -838,9 +911,9 @@ export default function ActivityManager() {
                                                 </div>
                                             )}
 
-                                            <div className="md:col-span-2">
+                                            <div className={activeTab === 'sugerencias' ? '' : 'md:col-span-2'}>
                                                 {editingItem?.activity_data?.subscribers_notified_at ? (
-                                                    <div className="flex items-center gap-3 bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                                                    <div className="flex items-center gap-3 bg-emerald-50 p-4 rounded-xl border border-emerald-100 h-full">
                                                         <EnvelopeIcon className="h-5 w-5 text-emerald-600 shrink-0" />
                                                         <p className="text-sm font-bold text-emerald-900">
                                                             Emails ya enviados a los suscriptores
@@ -848,7 +921,7 @@ export default function ActivityManager() {
                                                         </p>
                                                     </div>
                                                 ) : (
-                                                    <div className="flex items-center gap-3 bg-amber-50/70 p-4 rounded-xl border border-amber-100">
+                                                    <div className="flex items-center gap-3 bg-amber-50/70 p-4 rounded-xl border border-amber-100 h-full">
                                                         <input
                                                             type="checkbox"
                                                             id="notifySubscribers"
@@ -864,15 +937,15 @@ export default function ActivityManager() {
                                                 )}
                                             </div>
 
-                                            <div className="md:col-span-2">
+                                            <div className={activeTab === 'sugerencias' ? '' : 'md:col-span-2'}>
                                                 <label className="block text-sm font-semibold text-gray-700 mb-1">Imagen destacada</label>
-                                                <div onClick={() => document.getElementById('file-upload')?.click()} className="mt-2 flex justify-center rounded-2xl border-2 border-dashed border-gray-200 px-6 py-10 cursor-pointer hover:bg-primary-50/30 hover:border-primary-300 transition-all relative group">
+                                                <div onClick={() => document.getElementById('file-upload')?.click()} className="mt-2 flex justify-center rounded-2xl border-2 border-dashed border-gray-200 px-6 py-6 cursor-pointer hover:bg-primary-50/30 hover:border-primary-300 transition-all relative group min-h-[140px]">
                                                     {previewUrl ? (
-                                                        <div className="relative">
+                                                        <div className="relative w-full">
                                                             <img
                                                                 src={previewUrl}
                                                                 alt="Preview"
-                                                                className="h-44 w-full object-cover rounded-xl shadow-lg cursor-pointer hover:opacity-80 transition-opacity"
+                                                                className="h-36 w-full object-cover rounded-xl shadow-lg cursor-pointer hover:opacity-80 transition-opacity"
                                                                 onClick={() => {
                                                                     if (previewUrl && !previewUrl.startsWith('data:')) {
                                                                         setImageSrc(previewUrl);
@@ -886,8 +959,8 @@ export default function ActivityManager() {
                                                             </div>
                                                         </div>
                                                     ) : (
-                                                        <div className="text-center">
-                                                            <PhotoIcon className="mx-auto h-12 w-12 text-gray-300 group-hover:text-primary-400 transition-colors" />
+                                                        <div className="text-center self-center">
+                                                            <PhotoIcon className="mx-auto h-10 w-10 text-gray-300 group-hover:text-primary-400 transition-colors" />
                                                             <p className="mt-2 text-sm text-gray-500">Haz clic para subir una imagen</p>
                                                         </div>
                                                     )}
@@ -895,7 +968,7 @@ export default function ActivityManager() {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="flex justify-end gap-3 pt-6 border-t bg-white sticky bottom-0">
+                                        <div className="flex justify-end gap-3 pt-4 border-t bg-white sticky bottom-0">
                                             <button
                                                 type="button"
                                                 onClick={handleCloseAttempt}
@@ -1036,9 +1109,10 @@ export default function ActivityManager() {
                     </Transition.Child>
 
                     <div className="fixed inset-0 z-10 overflow-y-auto">
-                        <div className="flex min-h-full items-center justify-center p-4">
+                        <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
                             <Transition.Child
                                 as="div"
+                                className="w-full max-w-5xl"
                                 enter="ease-out duration-300"
                                 enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 enterTo="opacity-100 translate-y-0 sm:scale-100"
@@ -1046,8 +1120,8 @@ export default function ActivityManager() {
                                 leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
-                                <Dialog.Panel className="bg-white rounded-3xl max-w-2xl w-full relative shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-                                    <div className="p-6 border-b flex justify-between items-center bg-gray-50/50">
+                                <Dialog.Panel className="bg-white rounded-3xl w-full relative shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                                    <div className="p-5 sm:p-6 border-b flex justify-between items-center bg-gray-50/50 shrink-0">
                                         <div className="flex items-center gap-3">
                                             <div className="p-2 bg-primary-100 rounded-xl">
                                                 <ChatBubbleLeftRightIcon className="h-5 w-5 text-primary-600" />
@@ -1062,21 +1136,22 @@ export default function ActivityManager() {
                                         </button>
                                     </div>
 
-                                    <div className="p-6 overflow-y-auto space-y-4 custom-scrollbar">
+                                    <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar">
                                         {editingItem?.user_comments && editingItem.user_comments.length > 0 ? (
-                                            editingItem.user_comments.map((comment, idx) => (
-                                                <div key={idx} className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4 relative group hover:border-primary-200 transition-all">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {editingItem.user_comments.map((comment, idx) => (
+                                                <div key={idx} className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-3 relative group hover:border-primary-200 transition-all h-full flex flex-col">
                                                     <div className="absolute top-0 left-0 w-1.5 h-full bg-primary-100 rounded-full group-hover:bg-primary-500 transition-colors" />
-                                                    <p className="text-gray-800 text-sm leading-relaxed italic">
+                                                    <p className="text-gray-800 text-sm leading-relaxed italic pl-2">
                                                         "{comment.text}"
                                                     </p>
                                                     {(comment.contact_name || comment.contact) && (
-                                                        <p className="text-xs text-gray-500">
+                                                        <p className="text-xs text-gray-500 pl-2">
                                                             {[comment.contact_name, comment.contact].filter(Boolean).join(' · ')}
                                                         </p>
                                                     )}
                                                     {comment.supporters && comment.supporters.length > 0 && (
-                                                        <ul className="space-y-1 text-xs text-gray-600">
+                                                        <ul className="space-y-1 text-xs text-gray-600 pl-2">
                                                             {comment.supporters.map((supporter, sIdx) => (
                                                                 <li key={sIdx}>
                                                                     {[supporter.name, supporter.contact].filter(Boolean).join(' · ') || 'Sin contacto'}
@@ -1084,17 +1159,28 @@ export default function ActivityManager() {
                                                             ))}
                                                         </ul>
                                                     )}
-                                                    <div className="flex justify-between items-center pt-4 border-t border-gray-50 text-[10px] uppercase tracking-widest font-black">
+                                                    <div className="flex justify-between items-center pt-3 border-t border-gray-50 text-[10px] uppercase tracking-widest font-black pl-2 gap-2 mt-auto">
                                                         <span className={comment.option === 'custom' ? 'text-primary-600 bg-primary-50 px-2 py-1 rounded' : 'text-gray-400'}>
                                                             {comment.option === 'custom' ? '💡 Propuesta Personalizada' : (comment.option ? `Voto: ${comment.option}` : 'Sin voto')}
                                                             {comment.votes && comment.votes > 1 ? ` · ${comment.votes} votos` : ''}
                                                         </span>
-                                                        <span className="text-gray-400">
-                                                            {new Date(comment.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })}
-                                                        </span>
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-gray-400 whitespace-nowrap">
+                                                                {new Date(comment.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDeleteProposal(comment)}
+                                                                className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-black text-red-600 hover:bg-red-50 rounded-lg border border-red-100 transition-all"
+                                                            >
+                                                                <TrashIcon className="h-3.5 w-3.5" />
+                                                                Eliminar
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            ))
+                                            ))}
+                                            </div>
                                         ) : (
                                             <div className="text-center py-20 text-gray-400">
                                                 <ChatBubbleLeftRightIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />

@@ -403,6 +403,7 @@
       "placeholder_comments": "Explica'ns una mica més...",
       "voto_unit": "vot",
       "voto_plural": "vots",
+      "votes_total_hint": "Total de vots: qui ha proposat + qui hi ha donat suport",
       "label_custom_tag": "Tens alguna idea?",
       "custom_title": "Envia'ns la teva proposta",
       "custom_subtitle": "Si busques alguna cosa molt específica que no està a la llista anterior, explica'ns-ho aquí.",
@@ -429,7 +430,13 @@
       "contact_label": "El teu contacte (opcional)",
       "contact_placeholder": "Email o telèfon",
       "contact_hint": "El nom és obligatori; l'email o telèfon és opcional.",
-      "contact_required": "Indica el teu nom per continuar."
+      "contact_required": "Indica el teu nom per continuar.",
+      "edit_own": "Editar",
+      "delete_own": "Eliminar",
+      "save_own": "Desar canvis",
+      "editing_own": "Estàs editant la teva proposta.",
+      "confirm_delete_own": "Vols eliminar la teva proposta? Aquesta acció no es pot desfer.",
+      "delete_own_error": "No s'ha pogut eliminar la teva proposta."
     },
     "subscription": {
       "title": "Rep les nostres novetats",

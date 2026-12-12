@@ -404,6 +404,7 @@
       "placeholder_comments": "Cuéntanos un poco más...",
       "voto_unit": "voto",
       "voto_plural": "votos",
+      "votes_total_hint": "Total de votos: quien propuso + quienes apoyaron",
       "label_custom_tag": "¿Tienes alguna idea?",
       "custom_title": "Mándanos tu propuesta",
       "custom_subtitle": "Si buscas algo muy específico que no está en la lista anterior, cuéntanoslo aquí.",
@@ -430,7 +431,13 @@
       "contact_label": "Tu contacto (opcional)",
       "contact_placeholder": "Email o teléfono",
       "contact_hint": "El nombre es obligatorio; el email o teléfono es opcional.",
-      "contact_required": "Indica tu nombre para continuar."
+      "contact_required": "Indica tu nombre para continuar.",
+      "edit_own": "Editar",
+      "delete_own": "Eliminar",
+      "save_own": "Guardar cambios",
+      "editing_own": "Estás editando tu propuesta.",
+      "confirm_delete_own": "¿Eliminar tu propuesta? Esta acción no se puede deshacer.",
+      "delete_own_error": "No se pudo eliminar tu propuesta."
     },
     "subscription": {
       "title": "Recibe nuestras novedades",
