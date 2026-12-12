@@ -396,7 +396,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
             <div className={`text-center space-y-1.5 sm:space-y-3 ${!showImage ? 'shrink-0 mb-2 sm:mb-4' : ''}`}>
                 <h3 className="text-xl sm:text-2xl md:text-3xl font-headers text-forest uppercase tracking-wider">{getTranslated(activity, 'title', i18n.language)}</h3>
                 {activity.description && (
-                    <p className={`text-bark/60 max-w-xl mx-auto italic text-xs sm:text-sm ${!showImage ? 'line-clamp-2 sm:line-clamp-none' : ''}`}>
+                    <p className="text-bark/60 max-w-xl mx-auto italic text-xs sm:text-sm leading-relaxed px-1">
                         {getTranslated(activity, 'description', i18n.language)}
                     </p>
                 )}
