@@ -103,7 +103,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         activity.activity_data?.custom_field_label ||
         t('activities.suggestions.custom_label');
 
-    const rememberMyProposal = (text: string | null) => {
+    const rememberMyProposal = useCallback((text: string | null) => {
         setMyProposal(text);
         try {
             if (text) sessionStorage.setItem(voteStorageKey(activity.id), text);
@@ -111,9 +111,9 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         } catch {
             /* ignore */
         }
-    };
+    }, [activity.id]);
 
-    const rememberContact = (name: string, value: string) => {
+    const rememberContact = useCallback((name: string, value: string) => {
         try {
             sessionStorage.setItem(
                 contactStorageKey(activity.id),
@@ -122,7 +122,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         } catch {
             /* ignore */
         }
-    };
+    }, [activity.id]);
 
     const requireName = () => {
         if (hasName) return true;
@@ -163,7 +163,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         } catch (error) {
             console.error('Error loading my suggestion:', error);
         }
-    }, [activity.id, isOpenBoard]);
+    }, [activity.id, isOpenBoard, rememberMyProposal, rememberContact]);
 
     useEffect(() => {
         fetchCustomProposals();

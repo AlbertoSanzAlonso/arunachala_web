@@ -1315,7 +1315,10 @@ export default function DashboardHome() {
                                 leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
-                                <Dialog.Panel className="relative transform overflow-hidden rounded-[32px] bg-white text-left shadow-2xl transition-all w-full max-w-6xl min-w-0 border border-gray-100 flex flex-col max-h-[90vh]">
+                                <Dialog.Panel
+                                    className="relative transform overflow-hidden rounded-[32px] bg-white text-left shadow-2xl transition-all w-full min-w-0 border border-gray-100 flex flex-col max-h-[90vh]"
+                                    style={{ width: 'min(96vw, 72rem)', maxWidth: '72rem' }}
+                                >
                                     <div className="px-6 sm:px-10 py-6 border-b border-gray-100 shrink-0">
                                         <div className="flex justify-between items-start gap-4">
                                             <div>

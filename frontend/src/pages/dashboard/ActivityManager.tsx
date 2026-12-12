@@ -1197,7 +1197,10 @@ export default function ActivityManager() {
                                 leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
-                                <Dialog.Panel className="bg-white rounded-3xl w-full max-w-6xl relative shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                                <Dialog.Panel
+                                    className="bg-white rounded-3xl w-full relative shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                                    style={{ width: 'min(96vw, 72rem)', maxWidth: '72rem' }}
+                                >
                                     <div className="p-5 sm:p-8 border-b flex justify-between items-center bg-gray-50/50 shrink-0">
                                         <div className="flex items-center gap-3">
                                             <div className="p-2 bg-primary-100 rounded-xl">
