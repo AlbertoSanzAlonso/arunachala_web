@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import omSymbol from 'assets/images/om_symbol.webp';
@@ -53,6 +54,13 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
         setShowTarifasModal(true);
         if (tarifas.length === 0) fetchTarifas();
     };
+
+    useEffect(() => {
+        if (!showTarifasModal) return;
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => { document.body.style.overflow = prev; };
+    }, [showTarifasModal]);
 
     useEffect(() => {
         const fetchSchedules = async () => {
@@ -242,8 +250,8 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
 
     return (
         <div className={`w-full max-w-7xl mx-auto px-4 ${onlyWeekend ? 'py-0' : (onlyWeekly ? 'py-0' : 'py-12')}`}>
-            {/* Tarifas Modal */}
-            {showTarifasModal && (
+            {/* Tarifas Modal — portal al body para quedar por encima de chat/home */}
+            {showTarifasModal && createPortal(
                 <div
                     className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
                     onClick={() => setShowTarifasModal(false)}
@@ -252,7 +260,7 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
                         className="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto custom-scrollbar"
                         onClick={e => e.stopPropagation()}
                     >
-                        <div className="sticky top-0 bg-white/90 backdrop-blur-sm px-8 py-5 border-b border-forest/10 flex items-center justify-between rounded-t-3xl">
+                        <div className="sticky top-0 bg-white/90 backdrop-blur-sm px-8 py-5 border-b border-forest/10 flex items-center justify-between rounded-t-3xl z-10">
                             <h3 className="text-2xl font-headers text-forest uppercase tracking-widest">{t('yoga.sections.rates', 'Tarifas')}</h3>
                             <button
                                 onClick={() => setShowTarifasModal(false)}
@@ -299,7 +307,8 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
                             )}
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {!onlyWeekend && !hideTitle && (
