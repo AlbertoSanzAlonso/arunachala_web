@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, Fragment } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PlusIcon, PencilIcon, TrashIcon, PhotoIcon, SparklesIcon, ChatBubbleLeftRightIcon, XMarkIcon, EyeIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, PencilIcon, TrashIcon, PhotoIcon, SparklesIcon, ChatBubbleLeftRightIcon, XMarkIcon, EyeIcon, EnvelopeIcon, ArchiveBoxIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import { API_BASE_URL } from '../../config';
 import ToastNotification, { Toast } from '../../components/ui/ToastNotification';
@@ -624,6 +624,35 @@ export default function ActivityManager() {
         }
     };
 
+    const handleToggleArchive = async (item: Activity) => {
+        const nextActive = !item.is_active;
+        setIsSaving(true);
+        const token = sessionStorage.getItem('access_token');
+        try {
+            const formData = new FormData();
+            formData.append('is_active', String(nextActive));
+            const response = await fetch(`${API_URL}/api/activities/${item.id}`, {
+                method: 'PUT',
+                headers: { Authorization: `Bearer ${token}` },
+                body: formData,
+            });
+            if (response.ok) {
+                await fetchItems();
+                addToast(
+                    'success',
+                    nextActive ? 'Votación restaurada como activa' : 'Votación archivada'
+                );
+            } else {
+                addToast('error', 'No se pudo actualizar el estado');
+            }
+        } catch (error) {
+            console.error('Error toggling archive:', error);
+            addToast('error', 'Error al archivar/restaurar');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     const handleEdit = (item: Activity) => {
         setEditingItem(item);
         setTitle(item.title);
@@ -762,7 +791,14 @@ export default function ActivityManager() {
                                 )}
                             </div>
                             <div className="flex-1 p-5 sm:p-6">
-                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase mb-2 bg-primary-50 text-primary-700 tracking-wider transition-colors">{item.type}</span>
+                                <div className="flex flex-wrap items-center gap-2 mb-2">
+                                    <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-primary-50 text-primary-700 tracking-wider transition-colors">{item.type}</span>
+                                    {item.type === 'sugerencia' && !item.is_active && (
+                                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-50 text-amber-700 tracking-wider border border-amber-100">
+                                            Archivada
+                                        </span>
+                                    )}
+                                </div>
                                 <h3 className="text-lg font-bold text-gray-900 leading-tight">{item.title}</h3>
                                 {item.description && <p className="mt-2 text-xs text-gray-500 line-clamp-2 leading-relaxed">{item.description}</p>}
 
@@ -816,6 +852,23 @@ export default function ActivityManager() {
                             <div className="flex border-t border-gray-100 bg-gray-50/30">
                                 <button onClick={() => handleEdit(item)} className="flex-1 px-4 py-3 text-sm font-bold text-gray-600 hover:bg-white hover:text-primary-600 transition-all flex items-center justify-center gap-2 leading-none"><PencilIcon className="h-4 w-4" /> Editar</button>
                                 <div className="w-px bg-gray-100"></div>
+                                {item.type === 'sugerencia' && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            disabled={isSaving}
+                                            onClick={() => handleToggleArchive(item)}
+                                            className="flex-1 px-4 py-3 text-sm font-bold text-amber-600 hover:bg-amber-50 transition-all flex items-center justify-center gap-2 leading-none disabled:opacity-50"
+                                        >
+                                            {item.is_active ? (
+                                                <><ArchiveBoxIcon className="h-4 w-4" /> Archivar</>
+                                            ) : (
+                                                <><ArrowPathIcon className="h-4 w-4" /> Restaurar</>
+                                            )}
+                                        </button>
+                                        <div className="w-px bg-gray-100"></div>
+                                    </>
+                                )}
                                 <button onClick={() => handleDeleteClick(item.id)} className="flex-1 px-4 py-3 text-sm font-bold text-red-500 hover:bg-red-50 transition-all flex items-center justify-center gap-2 leading-none"><TrashIcon className="h-4 w-4" /> Borrar</button>
                                 <div className="w-px bg-gray-100"></div>
                                 <a

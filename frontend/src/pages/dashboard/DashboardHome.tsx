@@ -13,13 +13,16 @@ import {
     Bars3CenterLeftIcon,
     ChatBubbleLeftEllipsisIcon,
     MegaphoneIcon,
-    MagnifyingGlassIcon
+    MagnifyingGlassIcon,
+    ArchiveBoxIcon,
+    ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import { Disclosure, Dialog, Transition } from '@headlessui/react';
 import { API_BASE_URL } from '../../config';
 import { useAuth } from '../../context/AuthContext';
 import EmailSubsModal from './EmailSubsModal';
 import ConfirmModal from '../../components/ui/modals/ConfirmModal';
+import { activityPublicPath } from '../../utils/activityPaths';
 
 interface ActivityItem {
     id: number;
@@ -41,6 +44,8 @@ interface ActivitySuggestion {
     title: string;
     description: string;
     type: string;
+    slug?: string | null;
+    is_active?: boolean;
     activity_data?: Record<string, any> | null;
     vote_results?: Record<string, number>;
     user_comments?: {
@@ -610,12 +615,72 @@ export default function DashboardHome() {
         });
     };
 
+    const setPollActiveState = async (id: number, isActive: boolean) => {
+        const token = sessionStorage.getItem('access_token');
+        const formData = new FormData();
+        formData.append('is_active', String(isActive));
+        const res = await fetch(`${API_BASE_URL}/api/activities/${id}`, {
+            method: 'PUT',
+            headers: { Authorization: `Bearer ${token}` },
+            body: formData,
+        });
+        if (!res.ok) {
+            throw new Error('No se pudo actualizar el estado de la votación');
+        }
+        setSuggestions((prev) =>
+            prev.map((s) => (s.id === id ? { ...s, is_active: isActive } : s))
+        );
+    };
+
+    const archiveActivePoll = (id: number) => {
+        setConfirmAction({
+            title: 'Archivar Votación',
+            message:
+                'La votación dejará de mostrarse como activa (y en la web pública), pero quedará guardada en el archivo para consultarla cuando quieras.',
+            confirmText: 'Archivar',
+            type: 'warning',
+            onConfirm: async () => {
+                try {
+                    await setPollActiveState(id, false);
+                    setNotification({ type: 'success', message: '✅ Votación archivada' });
+                } catch (error) {
+                    console.error(error);
+                    setNotification({ type: 'success', message: '❌ No se pudo archivar la votación' });
+                } finally {
+                    setConfirmAction(null);
+                }
+            },
+        });
+    };
+
+    const restoreArchivedPoll = (id: number) => {
+        setConfirmAction({
+            title: 'Restaurar Votación',
+            message:
+                'La votación volverá a aparecer en «Votaciones Activas» y en la web pública. ¿Quieres restaurarla?',
+            confirmText: 'Restaurar',
+            type: 'info',
+            onConfirm: async () => {
+                try {
+                    await setPollActiveState(id, true);
+                    setNotification({ type: 'success', message: '✅ Votación restaurada' });
+                } catch (error) {
+                    console.error(error);
+                    setNotification({ type: 'success', message: '❌ No se pudo restaurar la votación' });
+                } finally {
+                    setConfirmAction(null);
+                }
+            },
+        });
+    };
+
     const deleteActivePoll = async (id: number) => {
         setConfirmAction({
-            title: 'Retirar Votación',
-            message: '¿Estás seguro de que quieres borrar esta votación o sugerencia activa para que no aparezca en la web?',
-            confirmText: 'Retirar',
-            type: 'warning',
+            title: 'Borrar Votación',
+            message:
+                '¿Estás seguro de que quieres borrar esta votación de forma permanente? Se perderán todos los votos y propuestas asociados.',
+            confirmText: 'Borrar',
+            type: 'danger',
             onConfirm: async () => {
                 const token = sessionStorage.getItem('access_token');
                 try {
@@ -625,7 +690,9 @@ export default function DashboardHome() {
                     });
                     if (res.ok) {
                         setSuggestions(prev => prev.filter(s => s.id !== id));
-                        setNotification({ type: 'success', message: '✅ Votación retirada con éxito' });
+                        setSelectedPoll((prev) => (prev?.id === id ? null : prev));
+                        setShowPollComments(false);
+                        setNotification({ type: 'success', message: '✅ Votación borrada' });
                     }
                 } catch (error) {
                     console.error(error);
@@ -635,6 +702,9 @@ export default function DashboardHome() {
             }
         });
     };
+
+    const activeSuggestions = suggestions.filter((s) => s.is_active !== false);
+    const archivedSuggestions = suggestions.filter((s) => s.is_active === false);
 
     const navigateToEdit = (type: string, id: number, category?: string) => {
         if (type === 'content' || type === 'article' || type === 'meditation') {
@@ -879,9 +949,9 @@ export default function DashboardHome() {
                         <ChatBubbleLeftEllipsisIcon className="w-7 h-7 text-primary-500" />
                         Votaciones Activas
                     </h3>
-                    {suggestions.length > 0 && (
+                    {activeSuggestions.length > 0 && (
                         <span className="px-3 py-1.5 bg-primary-500 text-white text-xs font-bold rounded-full animate-pulse">
-                            {suggestions.length} {suggestions.length === 1 ? 'votación activa' : 'votaciones activas'}
+                            {activeSuggestions.length} {activeSuggestions.length === 1 ? 'votación activa' : 'votaciones activas'}
                         </span>
                     )}
                 </div>
@@ -891,28 +961,38 @@ export default function DashboardHome() {
                         <div className="h-64 bg-gray-50 rounded-3xl" />
                         <div className="h-64 bg-gray-50 rounded-3xl" />
                     </div>
-                ) : suggestions.length === 0 ? (
+                ) : activeSuggestions.length === 0 ? (
                     <div className="bg-gray-50 rounded-2xl p-12 text-center border-2 border-dashed border-gray-200">
                         <p className="text-gray-400 italic">No hay votaciones activas actualmente.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        {suggestions.map((item) => (
+                        {activeSuggestions.map((item) => (
                             <div key={item.id} className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col group hover:shadow-xl transition-shadow border-t-8 border-t-primary-500">
                                 <div className="p-8 pb-4 relative">
-                                    <div className="absolute top-4 right-4 group-hover:block transition-all">
+                                    <div className="absolute top-4 right-4 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                archiveActivePoll(item.id);
+                                            }}
+                                            className="p-2 text-gray-300 hover:text-amber-600 hover:bg-amber-50 rounded-full transition-all"
+                                            title="Archivar votación"
+                                        >
+                                            <ArchiveBoxIcon className="w-5 h-5" />
+                                        </button>
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 deleteActivePoll(item.id);
                                             }}
                                             className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-full transition-all"
-                                            title="Retirar votación de la web"
+                                            title="Borrar votación permanentemente"
                                         >
                                             <TrashIcon className="w-5 h-5" />
                                         </button>
                                     </div>
-                                    <h4 className="text-xl font-bold text-gray-900 mb-2">{item.title}</h4>
+                                    <h4 className="text-xl font-bold text-gray-900 mb-2 pr-20">{item.title}</h4>
                                     <p className="text-sm text-gray-500 line-clamp-3 italic leading-relaxed">{item.description}</p>
                                 </div>
 
@@ -962,10 +1042,137 @@ export default function DashboardHome() {
                                             Ver {item.user_comments.reduce((acc, curr) => acc + (curr.votes || 1), 0)} Comentarios/Propuestas
                                         </button>
                                     )}
+
+                                    <a
+                                        href={activityPublicPath(item)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="w-full py-3 bg-white border border-gray-200 text-blue-600 rounded-xl font-bold text-sm hover:bg-blue-50 hover:border-blue-200 transition-colors flex items-center justify-center gap-2"
+                                    >
+                                        <EyeIcon className="w-5 h-5" />
+                                        Ver en la web
+                                    </a>
                                 </div>
                             </div>
                         ))}
                     </div>
+                )}
+
+                {!isLoadingSuggestions && archivedSuggestions.length > 0 && (
+                    <Disclosure as="div" className="rounded-2xl border border-gray-200 bg-gray-50/80 overflow-hidden">
+                        {({ open }) => (
+                            <>
+                                <Disclosure.Button className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-gray-100/80 transition-colors">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <ArchiveBoxIcon className="w-6 h-6 text-amber-600 shrink-0" />
+                                        <div className="min-w-0">
+                                            <h4 className="text-base sm:text-lg font-bold text-gray-900">
+                                                Archivo de votaciones
+                                            </h4>
+                                            <p className="text-xs text-gray-500">
+                                                Guardadas para consulta; no aparecen como activas ni en la web pública.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <span className="px-2.5 py-1 bg-amber-100 text-amber-800 text-xs font-bold rounded-full">
+                                            {archivedSuggestions.length}
+                                        </span>
+                                        <ChevronDownIcon
+                                            className={`w-5 h-5 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
+                                        />
+                                    </div>
+                                </Disclosure.Button>
+                                <Disclosure.Panel className="px-4 sm:px-6 pb-6 space-y-4 border-t border-gray-200/80">
+                                    {archivedSuggestions.map((item) => {
+                                        const totalVotes = Object.values(item.vote_results || {}).reduce((a, b) => a + b, 0);
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                className="mt-4 bg-white rounded-2xl border border-gray-100 p-5 sm:p-6 shadow-sm"
+                                            >
+                                                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                                                    <div className="min-w-0">
+                                                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                                                            <h5 className="text-lg font-bold text-gray-900">{item.title}</h5>
+                                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-100">
+                                                                Archivada
+                                                            </span>
+                                                        </div>
+                                                        {item.description && (
+                                                            <p className="text-sm text-gray-500 line-clamp-2 italic">
+                                                                {item.description}
+                                                            </p>
+                                                        )}
+                                                        <p className="mt-2 text-xs font-semibold text-gray-400">
+                                                            {totalVotes} {totalVotes === 1 ? 'voto' : 'votos'} en total
+                                                            {item.user_comments && item.user_comments.length > 0
+                                                                ? ` · ${item.user_comments.length} propuestas`
+                                                                : ''}
+                                                        </p>
+                                                    </div>
+                                                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                                        {item.user_comments && item.user_comments.length > 0 && (
+                                                            <button
+                                                                onClick={() => {
+                                                                    setSelectedPoll(item);
+                                                                    setShowPollComments(true);
+                                                                }}
+                                                                className="px-3 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors flex items-center gap-1.5"
+                                                            >
+                                                                <EyeIcon className="w-4 h-4" />
+                                                                Consultar
+                                                            </button>
+                                                        )}
+                                                        <button
+                                                            onClick={() => restoreArchivedPoll(item.id)}
+                                                            className="px-3 py-2 rounded-xl text-xs font-bold bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors flex items-center gap-1.5"
+                                                        >
+                                                            <ArrowPathIcon className="w-4 h-4" />
+                                                            Restaurar
+                                                        </button>
+                                                        <button
+                                                            onClick={() => deleteActivePoll(item.id)}
+                                                            className="px-3 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition-colors flex items-center gap-1.5"
+                                                        >
+                                                            <TrashIcon className="w-4 h-4" />
+                                                            Borrar
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {Object.keys(item.vote_results || {}).filter((k) => k !== 'custom').length > 0 && (
+                                                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        {Object.entries(item.vote_results || {})
+                                                            .filter(([k]) => k !== 'custom')
+                                                            .map(([option, count]) => {
+                                                                const pc = totalVotes > 0 ? (count / totalVotes) * 100 : 0;
+                                                                return (
+                                                                    <div key={option} className="space-y-1">
+                                                                        <div className="flex justify-between text-[11px] font-bold uppercase tracking-tight">
+                                                                            <span className="text-gray-600 truncate pr-2">{option}</span>
+                                                                            <span className="text-amber-700 shrink-0">
+                                                                                {count} ({Math.round(pc)}%)
+                                                                            </span>
+                                                                        </div>
+                                                                        <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                                                                            <div
+                                                                                className="bg-amber-500 h-full"
+                                                                                style={{ width: `${pc}%` }}
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </Disclosure.Panel>
+                            </>
+                        )}
+                    </Disclosure>
                 )}
             </section>
 
