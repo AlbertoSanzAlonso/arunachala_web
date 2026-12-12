@@ -12,6 +12,7 @@ interface Activity {
     title: string;
     description: string | null;
     image_url: string | null;
+    start_date?: string | null;
     translations?: any;
     activity_data?: any;
     user_comments?: {
@@ -124,6 +125,22 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         getTranslated(activity, 'custom_field_label', i18n.language) ||
         activity.activity_data?.custom_field_label ||
         t('activities.suggestions.custom_label');
+
+    const eventWhenLabel = (() => {
+        if (!activity.start_date) return null;
+        const when = new Date(activity.start_date);
+        if (Number.isNaN(when.getTime())) return null;
+        const dayLabel = when.toLocaleDateString(i18n.language, {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+        });
+        const timeLabel = when.toLocaleTimeString(i18n.language, {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+        return { dayLabel, timeLabel };
+    })();
 
     const rememberMyProposal = useCallback((text: string | null) => {
         setMyProposal(text);
@@ -531,6 +548,16 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
             )}
             <div className={`text-center space-y-1 sm:space-y-3 ${!showImage ? 'shrink-0 mb-1.5 sm:mb-4' : ''}`}>
                 <h3 className="text-lg sm:text-2xl md:text-3xl font-headers text-forest uppercase tracking-wider leading-tight">{getTranslated(activity, 'title', i18n.language)}</h3>
+                {eventWhenLabel && (
+                    <p className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-matcha/15 text-forest text-[11px] sm:text-xs font-semibold">
+                        <span aria-hidden="true">🗓️</span>
+                        <span>
+                            {eventWhenLabel.dayLabel}
+                            <span className="mx-1.5 text-forest/40" aria-hidden="true">·</span>
+                            {eventWhenLabel.timeLabel}
+                        </span>
+                    </p>
+                )}
                 {activity.description && (
                     <p className="text-bark/60 max-w-xl mx-auto italic text-xs sm:text-sm leading-snug sm:leading-relaxed px-1">
                         {getTranslated(activity, 'description', i18n.language)}
