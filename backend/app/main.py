@@ -48,19 +48,27 @@ app.add_exception_handler(HTTPException, http_exception_handler)
 @app.on_event("startup")
 async def startup_event():
     # Run migrations/initialization if needed
+    import logging
     from sqlalchemy import text
+
+    _startup_log = logging.getLogger("uvicorn.error")
     with engine.connect() as conn:
         for col_query in [
-            "ALTER TABLE contents ADD COLUMN view_count INTEGER DEFAULT 0;",
-            "ALTER TABLE contents ADD COLUMN play_time_seconds INTEGER DEFAULT 0;",
-            "ALTER TABLE mantras ADD COLUMN translations JSONB;",
-            "ALTER TABLE suggestions ADD COLUMN contact_name VARCHAR;",
-            "ALTER TABLE suggestions ADD COLUMN contact VARCHAR;",
+            "ALTER TABLE contents ADD COLUMN IF NOT EXISTS view_count INTEGER DEFAULT 0;",
+            "ALTER TABLE contents ADD COLUMN IF NOT EXISTS play_time_seconds INTEGER DEFAULT 0;",
+            "ALTER TABLE mantras ADD COLUMN IF NOT EXISTS translations JSONB;",
+            "ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS contact_name VARCHAR;",
+            "ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS contact VARCHAR;",
         ]:
             try:
                 conn.execute(text(col_query))
                 conn.commit()
-            except Exception: pass
+            except Exception as exc:
+                _startup_log.warning("Startup migration skipped/failed: %s (%s)", col_query, exc)
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
 
     # Connect Redis
     await cache.connect()

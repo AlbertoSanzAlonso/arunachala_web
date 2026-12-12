@@ -36,6 +36,13 @@ interface Activity {
 
 const API_URL = API_BASE_URL;
 
+/** Convert API ISO datetime to value for <input type="datetime-local"> (local timezone). */
+const toDateTimeLocalValue = (iso: string): string => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 // --- Sub-components (Moved outside to keep focus and simplify) ---
 
@@ -443,8 +450,8 @@ export default function ActivityManager() {
         setTitle(item.title);
         setDescription(item.description || '');
         setType(item.type);
-        setStartDate(item.start_date ? item.start_date.substring(0, 10) : '');
-        setEndDate(item.end_date ? item.end_date.substring(0, 10) : '');
+        setStartDate(item.start_date ? toDateTimeLocalValue(item.start_date) : '');
+        setEndDate(item.end_date ? toDateTimeLocalValue(item.end_date) : '');
         setLocation(item.location || '');
         setPrice(item.price || '');
         setPreviewUrl(item.image_url ? (item.image_url.startsWith('http') ? item.image_url : `${API_URL}${item.image_url}`) : null);
@@ -710,9 +717,9 @@ export default function ActivityManager() {
                                             </div>
 
                                             <div>
-                                                <label className="block text-sm font-semibold text-gray-700 mb-1">Fecha de inicio</label>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-1">Fecha y hora de inicio</label>
                                                 <input
-                                                    type="date"
+                                                    type="datetime-local"
                                                     value={startDate}
                                                     onChange={e => setStartDate(e.target.value)}
                                                     className="block w-full rounded-xl border-gray-200 bg-white p-3.5 shadow-sm focus:ring-4 focus:ring-primary-50/50 focus:border-primary-500 transition-all font-medium text-gray-900"
@@ -720,9 +727,9 @@ export default function ActivityManager() {
                                             </div>
 
                                             <div>
-                                                <label className="block text-sm font-semibold text-gray-700 mb-1">Fecha de fin (opcional)</label>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-1">Fecha y hora de fin (opcional)</label>
                                                 <input
-                                                    type="date"
+                                                    type="datetime-local"
                                                     value={endDate}
                                                     onChange={e => setEndDate(e.target.value)}
                                                     className="block w-full rounded-xl border-gray-200 bg-white p-3.5 shadow-sm focus:ring-4 focus:ring-primary-50/50 focus:border-primary-500 transition-all font-medium text-gray-900"
