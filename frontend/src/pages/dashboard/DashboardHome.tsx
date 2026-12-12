@@ -567,8 +567,8 @@ export default function DashboardHome() {
                 if (current.description != null) formData.append('description', current.description);
                 if (current.location != null) formData.append('location', current.location);
                 if (current.price != null) formData.append('price', current.price);
-                if (current.start_date) formData.append('start_date', String(current.start_date).slice(0, 16));
-                if (current.end_date) formData.append('end_date', String(current.end_date).slice(0, 16));
+                if (current.start_date) formData.append('start_date', new Date(current.start_date).toISOString());
+                if (current.end_date) formData.append('end_date', new Date(current.end_date).toISOString());
                 if (typeof current.is_active === 'boolean') formData.append('is_active', String(current.is_active));
                 formData.append('activity_data', JSON.stringify(mergedData));
 

@@ -10,6 +10,7 @@ from app.core.image_utils import save_upload_file, delete_file
 from app.core.webhooks import notify_n8n_content_change
 from app.core.translation_utils import auto_translate_background
 from app.core.schedule_utils import check_global_overlap
+from app.core.datetime_utils import parse_form_datetime
 import json
 from sqlalchemy import func
 from app.models.models import Gallery, DashboardActivity, Subscription
@@ -466,9 +467,12 @@ async def create_activity(
         subdir = "gallery/suggestions" if type == 'sugerencia' else "gallery/activities"
         image_url = save_upload_file(image, subdirectory=subdir, title=title)
 
-    # Handle dates
-    start_dt = datetime.fromisoformat(start_date) if start_date else None
-    end_dt = datetime.fromisoformat(end_date) if end_date else None
+    # Handle dates (datetime-local → Madrid; ISO con TZ se respeta)
+    try:
+        start_dt = parse_form_datetime(start_date)
+        end_dt = parse_form_datetime(end_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Fecha inválida: {exc}") from exc
     
     # Generate slug if not provided - use title as base
     final_slug = slug
@@ -652,8 +656,16 @@ async def update_activity(
 
     if activity_data is not None: activity.activity_data = json.loads(activity_data) if activity_data else None
     if type is not None: activity.type = type
-    if start_date is not None: activity.start_date = datetime.fromisoformat(start_date) if start_date else None
-    if end_date is not None: activity.end_date = datetime.fromisoformat(end_date) if end_date else None
+    if start_date is not None:
+        try:
+            activity.start_date = parse_form_datetime(start_date)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"Fecha de inicio inválida: {exc}") from exc
+    if end_date is not None:
+        try:
+            activity.end_date = parse_form_datetime(end_date)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"Fecha de fin inválida: {exc}") from exc
     if location is not None: activity.location = location
     if price is not None: activity.price = price
     if slug is not None: activity.slug = slug

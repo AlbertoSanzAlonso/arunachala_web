@@ -47,6 +47,13 @@ const toDateTimeLocalValue = (iso: string): string => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+/** datetime-local (hora local del admin) → ISO UTC para el API. */
+const fromDateTimeLocalValue = (localValue: string): string => {
+    const d = new Date(localValue);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toISOString();
+};
+
 // --- Sub-components (Moved outside to keep focus and simplify) ---
 
 const AVAILABLE_ICONS = [
@@ -396,8 +403,14 @@ export default function ActivityManager() {
             formData.append('title', title);
             formData.append('description', description);
             formData.append('type', type);
-            if (startDate) formData.append('start_date', startDate);
-            if (endDate) formData.append('end_date', endDate);
+            // Siempre enviar fechas en update ('' limpia); en create solo si hay valor.
+            // ISO con Z evita que el backend trate la hora local como UTC naive.
+            if (editingItem || startDate) {
+                formData.append('start_date', startDate ? fromDateTimeLocalValue(startDate) : '');
+            }
+            if (editingItem || endDate) {
+                formData.append('end_date', endDate ? fromDateTimeLocalValue(endDate) : '');
+            }
             if (location) formData.append('location', location);
             if (price) formData.append('price', price);
 
