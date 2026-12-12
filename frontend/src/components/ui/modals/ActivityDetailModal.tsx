@@ -91,13 +91,13 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-forest/40 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-forest/40 backdrop-blur-sm"
             onClick={onClose}
         >
             <motion.div
                 initial={{ scale: 0.9, opacity: 0, y: 20 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-6xl max-h-[92vh] overflow-hidden flex flex-col relative"
+                className="bg-white rounded-[1.75rem] sm:rounded-[2.5rem] shadow-2xl w-full max-w-6xl h-[min(92dvh,92vh)] max-h-[min(92dvh,92vh)] overflow-hidden flex flex-col relative"
                 onClick={e => e.stopPropagation()}
             >
                 <div className="absolute top-4 right-4 md:top-6 md:right-6 z-[110] flex gap-2">
@@ -120,7 +120,7 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                     {activity.type === 'sugerencia' ? (
                         <>
                             {activity.image_url && (
-                                <div className="shrink-0 h-48 sm:h-56 md:h-64 w-full overflow-hidden relative">
+                                <div className="shrink-0 h-28 sm:h-44 md:h-56 w-full overflow-hidden relative">
                                     <img
                                         src={getImageUrl(activity.image_url)}
                                         alt={getTranslated(activity, 'title', i18n.language)}
@@ -129,7 +129,7 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                                     <div className="absolute inset-0 bg-gradient-to-t from-bone/40 via-transparent to-transparent pointer-events-none" />
                                 </div>
                             )}
-                            <div className="flex-1 min-h-0 flex flex-col p-4 md:p-8 pt-4 md:pt-6">
+                            <div className="flex-1 min-h-0 flex flex-col px-3 pt-3 pb-3 sm:p-6 md:p-8">
                                 <DynamicPoll
                                     activity={activity}
                                     userSuggestions={userSuggestions}

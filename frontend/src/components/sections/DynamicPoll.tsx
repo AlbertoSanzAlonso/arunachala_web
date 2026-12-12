@@ -321,8 +321,8 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
     };
 
     const contactFields = (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            <div className="space-y-1.5">
                 <label className="text-[10px] font-bold uppercase tracking-widest text-forest/50 ml-1">
                     {t('activities.suggestions.contact_name_label')}
                 </label>
@@ -332,10 +332,10 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder={t('activities.suggestions.contact_name_placeholder')}
-                    className="w-full bg-white/50 border border-forest/10 rounded-2xl px-5 py-3 text-bark text-sm focus:border-matcha focus:ring-4 focus:ring-matcha/10 outline-none transition-all"
+                    className="w-full bg-white/50 border border-forest/10 rounded-xl sm:rounded-2xl px-3 sm:px-5 py-2.5 sm:py-3 text-bark text-sm focus:border-matcha focus:ring-4 focus:ring-matcha/10 outline-none transition-all"
                 />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
                 <label className="text-[10px] font-bold uppercase tracking-widest text-forest/50 ml-1">
                     {t('activities.suggestions.contact_label')}
                 </label>
@@ -344,10 +344,10 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     placeholder={t('activities.suggestions.contact_placeholder')}
-                    className="w-full bg-white/50 border border-forest/10 rounded-2xl px-5 py-3 text-bark text-sm focus:border-matcha focus:ring-4 focus:ring-matcha/10 outline-none transition-all"
+                    className="w-full bg-white/50 border border-forest/10 rounded-xl sm:rounded-2xl px-3 sm:px-5 py-2.5 sm:py-3 text-bark text-sm focus:border-matcha focus:ring-4 focus:ring-matcha/10 outline-none transition-all"
                 />
             </div>
-            <p className="sm:col-span-2 text-[11px] text-bark/50 ml-1">
+            <p className="col-span-2 text-[10px] sm:text-[11px] text-bark/50 ml-1 leading-snug">
                 {t('activities.suggestions.contact_hint')}
             </p>
         </div>
@@ -393,9 +393,13 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     />
                 </div>
             )}
-            <div className={`text-center space-y-3 ${!showImage ? 'shrink-0 mb-4' : ''}`}>
-                <h3 className="text-2xl md:text-3xl font-headers text-forest uppercase tracking-wider">{getTranslated(activity, 'title', i18n.language)}</h3>
-                {activity.description && <p className="text-bark/60 max-w-xl mx-auto italic text-sm">{getTranslated(activity, 'description', i18n.language)}</p>}
+            <div className={`text-center space-y-1.5 sm:space-y-3 ${!showImage ? 'shrink-0 mb-2 sm:mb-4' : ''}`}>
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-headers text-forest uppercase tracking-wider">{getTranslated(activity, 'title', i18n.language)}</h3>
+                {activity.description && (
+                    <p className={`text-bark/60 max-w-xl mx-auto italic text-xs sm:text-sm ${!showImage ? 'line-clamp-2 sm:line-clamp-none' : ''}`}>
+                        {getTranslated(activity, 'description', i18n.language)}
+                    </p>
+                )}
             </div>
 
             {hasFixedOptions && (
@@ -453,14 +457,14 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
             )}
 
             {isOpenBoard && (
-                <div className={`max-w-3xl mx-auto w-full ${hasFixedOptions ? 'pt-4 border-t border-forest/10' : ''} ${!showImage ? 'flex-1 min-h-0 flex flex-col' : 'space-y-8'}`}>
+                <div className={`max-w-3xl mx-auto w-full ${hasFixedOptions ? 'pt-4 border-t border-forest/10' : ''} ${!showImage ? 'flex-1 min-h-0 flex flex-col gap-2 sm:gap-3' : 'space-y-8'}`}>
                     {hasFixedOptions && (
-                        <p className={`text-center text-sm text-bark/60 italic ${!showImage ? 'shrink-0 mb-3' : ''}`}>
+                        <p className={`text-center text-sm text-bark/60 italic ${!showImage ? 'shrink-0' : ''}`}>
                             {t('activities.suggestions.or_propose')}
                         </p>
                     )}
 
-                    <div className={`space-y-3 ${!showImage ? 'flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1' : ''}`}>
+                    <div className={`space-y-2 sm:space-y-3 ${!showImage ? 'flex-1 basis-[40%] min-h-[7.5rem] overflow-y-auto overscroll-contain custom-scrollbar pr-1' : ''}`}>
                         {loadingProposals && customProposals.length === 0 ? (
                             <p className="text-center text-sm text-bark/40">{t('common.loading', 'Cargando...')}</p>
                         ) : customProposals.length === 0 ? (
@@ -475,7 +479,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                                 return (
                                     <div
                                         key={proposal.text}
-                                        className={`w-full px-4 py-4 md:px-6 md:py-5 rounded-2xl border-2 flex items-center justify-between gap-3 ${isMine ? 'border-matcha bg-matcha/10' : 'border-forest/5 bg-white/50'}`}
+                                        className={`w-full px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5 rounded-2xl border-2 flex items-center justify-between gap-2 sm:gap-3 ${isMine ? 'border-matcha bg-matcha/10' : 'border-forest/5 bg-white/50'}`}
                                     >
                                         <div
                                             className="shrink-0 flex items-center justify-center min-w-[3.25rem] min-h-[3.25rem] px-2 py-1.5 rounded-xl bg-matcha/15"
@@ -536,31 +540,31 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     {(isEditing || !myProposal) && (
                         <form
                             onSubmit={handleCustomSubmit}
-                            className={`space-y-4 ${!showImage ? 'shrink-0 mt-4 pt-4 border-t border-forest/10 bg-bone/40 -mx-4 md:-mx-8 px-4 md:px-8 pb-1' : ''}`}
+                            className={`space-y-2.5 sm:space-y-4 ${!showImage ? 'shrink-0 pt-3 sm:pt-4 border-t border-forest/10 bg-bone/50 -mx-3 sm:-mx-6 md:-mx-8 px-3 sm:px-6 md:px-8 pb-1' : ''}`}
                         >
                             {isEditing && (
                                 <p className="text-xs font-medium text-matcha">
                                     {t('activities.suggestions.editing_own')}
                                 </p>
                             )}
-                            <div className="space-y-2">
+                            <div className="space-y-1.5">
                                 <label className="text-[10px] font-bold uppercase tracking-widest text-forest/50 ml-1">{proposalLabel}</label>
                                 <input
                                     type="text"
                                     value={customText}
                                     onChange={(e) => setCustomText(e.target.value)}
                                     placeholder={t('activities.suggestions.placeholder_custom_poll')}
-                                    className="w-full bg-white/50 border border-forest/10 rounded-2xl px-6 py-4 text-bark text-sm focus:border-matcha focus:ring-4 focus:ring-matcha/10 outline-none transition-all"
+                                    className="w-full bg-white/50 border border-forest/10 rounded-xl sm:rounded-2xl px-4 sm:px-6 py-2.5 sm:py-4 text-bark text-sm focus:border-matcha focus:ring-4 focus:ring-matcha/10 outline-none transition-all"
                                 />
                             </div>
 
                             {!hasFixedOptions && contactFields}
 
-                            <div className={`flex gap-3 ${isEditing ? 'flex-col sm:flex-row' : ''}`}>
+                            <div className={`flex gap-2 sm:gap-3 ${isEditing ? 'flex-col sm:flex-row' : ''}`}>
                                 <button
                                     type="submit"
                                     disabled={isSubmitting || !customText.trim() || !hasName}
-                                    className="flex-1 py-4 bg-forest text-white rounded-full font-headers uppercase tracking-widest text-sm hover:bg-matcha hover:shadow-xl hover:-translate-y-1 transition-all duration-300 disabled:opacity-20"
+                                    className="flex-1 py-3 sm:py-4 bg-forest text-white rounded-full font-headers uppercase tracking-widest text-sm hover:bg-matcha hover:shadow-xl hover:-translate-y-1 transition-all duration-300 disabled:opacity-20"
                                 >
                                     {isSubmitting
                                         ? t('common.sending')
