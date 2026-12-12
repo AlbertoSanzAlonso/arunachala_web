@@ -740,6 +740,38 @@ async def update_activity(
     return activity
 
 
+class ProposerNamesUpdate(BaseModel):
+    enabled: bool
+
+
+@router.patch("/{activity_id}/proposer-names", response_model=ActivityResponse)
+def update_proposer_names_visibility(
+    activity_id: int,
+    payload: ProposerNamesUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Toggle public visibility of proposer names without replacing the rest of activity_data."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    activity = db.query(Activity).filter(Activity.id == activity_id).first()
+    if not activity:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    if activity.type != "sugerencia":
+        raise HTTPException(status_code=400, detail="Solo aplica a votaciones/sugerencias")
+
+    from sqlalchemy.orm.attributes import flag_modified
+
+    data = dict(activity.activity_data or {})
+    data["show_proposer_names"] = bool(payload.enabled)
+    activity.activity_data = data
+    flag_modified(activity, "activity_data")
+    db.commit()
+    db.refresh(activity)
+    return activity
+
+
 @router.post("/{activity_id}/notify-subscribers")
 async def notify_activity_subscribers(
     activity_id: int,

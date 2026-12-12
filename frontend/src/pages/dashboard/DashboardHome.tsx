@@ -525,23 +525,16 @@ export default function DashboardHome() {
         }
     };
 
-    const patchShowProposerNames = async (poll: ActivitySuggestion, enabled: boolean) => {
+    const applyShowProposerNames = async (poll: ActivitySuggestion, enabled: boolean) => {
         const token = sessionStorage.getItem('access_token');
-        const nextData = {
-            ...(poll.activity_data || {}),
-            show_proposer_names: enabled,
-        };
-        const formData = new FormData();
-        formData.append('title', poll.title);
-        formData.append('type', poll.type || 'sugerencia');
-        if (poll.description) formData.append('description', poll.description);
-        formData.append('activity_data', JSON.stringify(nextData));
-
         try {
-            const res = await fetch(`${API_BASE_URL}/api/activities/${poll.id}`, {
-                method: 'PUT',
-                headers: { Authorization: `Bearer ${token}` },
-                body: formData,
+            const res = await fetch(`${API_BASE_URL}/api/activities/${poll.id}/proposer-names`, {
+                method: 'PATCH',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ enabled }),
             });
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
@@ -553,7 +546,7 @@ export default function DashboardHome() {
                     ? { ...item, activity_data: { ...(item.activity_data || {}), show_proposer_names: enabled } }
                     : item;
             setSuggestions((prev) => prev.map(apply));
-            setSelectedPoll((prev) => (prev ? apply(prev) : prev));
+            setSelectedPoll((prev) => (prev && prev.id === poll.id ? apply(prev) : prev));
             setNotification({
                 type: 'success',
                 message: enabled
@@ -563,6 +556,24 @@ export default function DashboardHome() {
         } catch {
             setNotification({ type: 'error', message: '❌ Error al actualizar' });
         }
+    };
+
+    const requestShowProposerNames = (poll: ActivitySuggestion, enabled: boolean) => {
+        setConfirmAction({
+            title: enabled ? 'Mostrar nombres en público' : 'Ocultar nombres en público',
+            message: enabled
+                ? 'Los visitantes de la web verán los nombres de quienes proponen o apoyan cada idea. ¿Quieres activarlo?'
+                : 'Los nombres dejarán de mostrarse en la web pública (solo se verán en el panel). ¿Quieres ocultarlos?',
+            confirmText: enabled ? 'Mostrar nombres' : 'Ocultar nombres',
+            type: 'warning',
+            onConfirm: async () => {
+                try {
+                    await applyShowProposerNames(poll, enabled);
+                } finally {
+                    setConfirmAction(null);
+                }
+            },
+        });
     };
 
     const deleteActivePoll = async (id: number) => {
@@ -890,14 +901,14 @@ export default function DashboardHome() {
                                         })}
                                     </div>
 
-                                    <label className="flex items-start gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100 cursor-pointer">
+                                    <label className="flex items-start gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100 cursor-pointer hover:bg-gray-100/80 transition-colors">
                                         <input
                                             type="checkbox"
                                             checked={Boolean(item.activity_data?.show_proposer_names)}
-                                            onChange={(e) => patchShowProposerNames(item, e.target.checked)}
-                                            className="mt-0.5 w-5 h-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                            onChange={(e) => requestShowProposerNames(item, e.target.checked)}
+                                            className="mt-0.5 w-5 h-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
                                         />
-                                        <span className="text-sm font-semibold text-gray-800">
+                                        <span className="text-sm font-semibold text-gray-800 cursor-pointer">
                                             Mostrar nombres en la web pública
                                             <span className="block text-xs font-medium text-gray-500 mt-0.5">
                                                 Si está desactivado, el público solo ve propuestas y votos, sin nombres.
@@ -1401,14 +1412,14 @@ export default function DashboardHome() {
                                             </button>
                                         </div>
                                         {selectedPoll && (
-                                            <label className="flex items-start gap-3 p-3 rounded-2xl bg-primary-50/60 border border-primary-100 cursor-pointer">
+                                            <label className="flex items-start gap-3 p-3 rounded-2xl bg-primary-50/60 border border-primary-100 cursor-pointer hover:bg-primary-50 transition-colors">
                                                 <input
                                                     type="checkbox"
                                                     checked={Boolean(selectedPoll.activity_data?.show_proposer_names)}
-                                                    onChange={(e) => patchShowProposerNames(selectedPoll, e.target.checked)}
-                                                    className="mt-0.5 w-5 h-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                                    onChange={(e) => requestShowProposerNames(selectedPoll, e.target.checked)}
+                                                    className="mt-0.5 w-5 h-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
                                                 />
-                                                <span className="text-sm font-semibold text-gray-800">
+                                                <span className="text-sm font-semibold text-gray-800 cursor-pointer">
                                                     Mostrar nombres en la web pública
                                                     <span className="block text-xs font-medium text-gray-500 mt-0.5">
                                                         Si está desactivado, el resto de usuarios solo ve propuestas y votos, sin nombres.
