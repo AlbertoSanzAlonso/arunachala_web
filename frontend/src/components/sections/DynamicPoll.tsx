@@ -32,6 +32,7 @@ interface DynamicPollProps {
     userSuggestions: UserSuggestion[];
     onVote: () => void;
     showShare?: boolean;
+    showImage?: boolean;
 }
 
 const voteStorageKey = (activityId: number) => `suggestion-vote-${activityId}`;
@@ -51,7 +52,7 @@ const readStoredContact = (activityId: number) => {
     }
 };
 
-const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, onVote, showShare = true }) => {
+const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, onVote, showShare = true, showImage = true }) => {
     const { t, i18n } = useTranslation();
     const storedContact = readStoredContact(activity.id);
     const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
@@ -78,7 +79,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
     const pollOptions = activity.activity_data?.options || [];
     const isOpenBoard = allowCustom || pollOptions.length === 0;
     const hasFixedOptions = pollOptions.length > 0;
-    const hasContact = Boolean(contactName.trim() && contact.trim());
+    const hasName = Boolean(contactName.trim());
 
     const options = pollOptions.map((o: any, index: number) => {
         const lang = (i18n.language || 'es').split('-')[0].toLowerCase();
@@ -119,8 +120,8 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
         }
     };
 
-    const requireContact = () => {
-        if (hasContact) return true;
+    const requireName = () => {
+        if (hasName) return true;
         setSubmitError(t('activities.suggestions.contact_required'));
         return false;
     };
@@ -148,7 +149,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
     const submitCustomProposal = async (text: string) => {
         const trimmed = text.trim();
         if (!trimmed) return;
-        if (!requireContact()) return;
+        if (!requireName()) return;
 
         const name = contactName.trim();
         const contactValue = contact.trim();
@@ -164,7 +165,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     activity_type: 'custom',
                     custom_suggestion: trimmed,
                     contact_name: name,
-                    contact: contactValue,
+                    contact: contactValue || null,
                 }),
             });
 
@@ -194,7 +195,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
     const handleOptionSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (selectedOptions.length === 0) return;
-        if (!requireContact()) return;
+        if (!requireName()) return;
 
         const name = contactName.trim();
         const contactValue = contact.trim();
@@ -210,7 +211,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                     activity_type: selectedOptions.join(','),
                     comments: comments,
                     contact_name: name,
-                    contact: contactValue,
+                    contact: contactValue || null,
                 }),
             });
 
@@ -260,7 +261,6 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                 </label>
                 <input
                     type="text"
-                    required
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     placeholder={t('activities.suggestions.contact_placeholder')}
@@ -294,9 +294,9 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
     }
 
     return (
-        <div className="bg-white/40 backdrop-blur-md p-5 pb-8 md:pt-10 md:pb-12 md:px-12 rounded-[2rem] md:rounded-[2.5rem] border border-white/20 shadow-xl space-y-10 overflow-hidden relative">
-            {activity.image_url && (
-                <div className="h-64 md:h-80 -mt-5 -mx-5 md:-mt-10 md:-mx-12 mb-10 overflow-hidden relative">
+        <div className={`space-y-8 relative ${showImage ? 'bg-white/40 backdrop-blur-md p-5 pb-8 md:pt-10 md:pb-12 md:px-12 rounded-[2rem] md:rounded-[2.5rem] border border-white/20 shadow-xl overflow-hidden' : ''}`}>
+            {showImage && activity.image_url && (
+                <div className="h-64 md:h-80 -mt-5 -mx-5 md:-mt-10 md:-mx-12 mb-2 overflow-hidden relative">
                     <img src={getImageUrl(activity.image_url)} alt={getTranslated(activity, 'title', i18n.language)} className="w-full h-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-white/40 to-transparent" />
                 </div>
@@ -365,7 +365,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
 
                     {contactFields}
 
-                    <button type="submit" disabled={isSubmitting || selectedOptions.length === 0 || !hasContact} className="w-full py-4 bg-forest text-white rounded-full font-headers uppercase tracking-widest text-sm hover:bg-matcha hover:shadow-xl hover:-translate-y-1 transition-all duration-300 disabled:opacity-20">
+                    <button type="submit" disabled={isSubmitting || selectedOptions.length === 0 || !hasName} className="w-full py-4 bg-forest text-white rounded-full font-headers uppercase tracking-widest text-sm hover:bg-matcha hover:shadow-xl hover:-translate-y-1 transition-all duration-300 disabled:opacity-20">
                         {isSubmitting ? t('common.sending') : t('activities.suggestions.vote_now')}
                     </button>
                     {submitError && !isOpenBoard && <p className="text-red-500 text-xs text-center font-bold animate-pulse">⚠️ {submitError}</p>}
@@ -433,7 +433,7 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
 
                         <button
                             type="submit"
-                            disabled={isSubmitting || !customText.trim() || !hasContact}
+                            disabled={isSubmitting || !customText.trim() || !hasName}
                             className="w-full py-4 bg-forest text-white rounded-full font-headers uppercase tracking-widest text-sm hover:bg-matcha hover:shadow-xl hover:-translate-y-1 transition-all duration-300 disabled:opacity-20"
                         >
                             {isSubmitting ? t('common.sending') : t('activities.suggestions.submit_proposal')}

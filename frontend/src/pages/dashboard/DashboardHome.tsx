@@ -99,6 +99,7 @@ export default function DashboardHome() {
         return parseInt(localStorage.getItem('dash_dismissed_blog_time') || '0', 10);
     });
     const [confirmShareId, setConfirmShareId] = useState<number | null>(null);
+    const [shareNotifySubscribers, setShareNotifySubscribers] = useState(false);
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(true);
@@ -224,9 +225,10 @@ export default function DashboardHome() {
         });
     };
 
-    const shareGeneralProposal = async (id: number) => {
+    const shareGeneralProposal = async (id: number, notify = shareNotifySubscribers) => {
         const token = sessionStorage.getItem('access_token');
-        const res = await fetch(`${API_BASE_URL}/api/suggestions/general-proposals/${id}/share`, {
+        const qs = notify ? '?notify_subscribers=true' : '?notify_subscribers=false';
+        const res = await fetch(`${API_BASE_URL}/api/suggestions/general-proposals/${id}/share${qs}`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -234,7 +236,13 @@ export default function DashboardHome() {
             setGeneralProposals(prev => prev.filter(p => p.id !== id));
             setShowCommentModal(false);
             setConfirmShareId(null);
-            setNotification({ type: 'success', message: '✅ Sugerencia publicada como votación en la sección de Actividades' });
+            setShareNotifySubscribers(false);
+            setNotification({
+                type: 'success',
+                message: notify
+                    ? '✅ Sugerencia publicada y email enviado a suscriptores'
+                    : '✅ Sugerencia publicada en Actividades (sin emails)',
+            });
             fetchData();
         } else {
             setNotification({ type: 'error', message: '❌ Error al compartir la sugerencia' });
@@ -786,11 +794,20 @@ export default function DashboardHome() {
                                     </button>
                                     <div className="mt-6 pt-4 border-t border-gray-50">
                                         {confirmShareId === proposal.id ? (
-                                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full">
-                                                <span className="text-xs text-gray-500 sm:flex-grow text-center sm:text-left font-medium">¿Publicar como votación pública?</span>
+                                            <div className="flex flex-col gap-3 w-full">
+                                                <span className="text-xs text-gray-500 text-center sm:text-left font-medium">¿Publicar como votación pública?</span>
+                                                <label className="flex items-center gap-2 text-xs text-gray-600 font-medium cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={shareNotifySubscribers}
+                                                        onChange={(e) => setShareNotifySubscribers(e.target.checked)}
+                                                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                                    />
+                                                    Notificar por email a suscriptores
+                                                </label>
                                                 <div className="flex gap-2">
                                                     <button onClick={() => shareGeneralProposal(proposal.id)} className="flex-1 sm:flex-none px-3 py-2 text-xs font-bold bg-primary-500 text-white rounded-xl hover:bg-primary-600 transition-all">Sí, compartir</button>
-                                                    <button onClick={() => setConfirmShareId(null)} className="flex-1 sm:flex-none px-3 py-2 text-xs font-bold bg-gray-100 text-gray-600 rounded-xl hover:bg-gray-200 transition-all">Cancelar</button>
+                                                    <button onClick={() => { setConfirmShareId(null); setShareNotifySubscribers(false); }} className="flex-1 sm:flex-none px-3 py-2 text-xs font-bold bg-gray-100 text-gray-600 rounded-xl hover:bg-gray-200 transition-all">Cancelar</button>
                                                 </div>
                                             </div>
                                         ) : confirmDeleteId === proposal.id ? (
@@ -804,7 +821,7 @@ export default function DashboardHome() {
                                         ) : (
                                             <div className="flex justify-between items-center">
                                                 <button
-                                                    onClick={() => setConfirmShareId(proposal.id)}
+                                                    onClick={() => { setShareNotifySubscribers(false); setConfirmShareId(proposal.id); }}
                                                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-primary-600 hover:text-white hover:bg-primary-500 rounded-full border border-primary-200 hover:border-primary-500 transition-all"
                                                     title="Compartir como votación pública"
                                                 >

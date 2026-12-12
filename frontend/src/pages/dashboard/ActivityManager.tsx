@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, Fragment } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PlusIcon, PencilIcon, TrashIcon, PhotoIcon, SparklesIcon, ChatBubbleLeftRightIcon, XMarkIcon, EyeIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, PencilIcon, TrashIcon, PhotoIcon, SparklesIcon, ChatBubbleLeftRightIcon, XMarkIcon, EyeIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import { API_BASE_URL } from '../../config';
 import ToastNotification, { Toast } from '../../components/ui/ToastNotification';
@@ -267,6 +267,7 @@ export default function ActivityManager() {
     // Specific Data States
 
     const [hasReminder, setHasReminder] = useState(false);
+    const [notifySubscribers, setNotifySubscribers] = useState(false);
     const [pollOptions, setPollOptions] = useState<{ text: string; icon?: string }[]>([]);
     const [allowCustomSuggestions, setAllowCustomSuggestions] = useState(false);
     const [allowMultipleSelections, setAllowMultipleSelections] = useState(false);
@@ -389,6 +390,7 @@ export default function ActivityManager() {
             };
 
             formData.append('activity_data', JSON.stringify(activityDataObj));
+            formData.append('notify_subscribers', notifySubscribers ? 'true' : 'false');
 
             if (selectedFile) {
                 formData.append('image', selectedFile, 'activity.webp');
@@ -412,6 +414,30 @@ export default function ActivityManager() {
         } catch (error) {
             console.error('Error saving:', error);
             addToast('error', 'Error al guardar');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleNotifySubscribers = async (item: Activity) => {
+        if (item.activity_data?.subscribers_notified_at) return;
+        setIsSaving(true);
+        const token = sessionStorage.getItem('access_token');
+        try {
+            const response = await fetch(`${API_URL}/api/activities/${item.id}/notify-subscribers`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+            });
+            if (response.ok) {
+                addToast('success', 'Emails encolados para los suscriptores');
+                await fetchItems();
+            } else {
+                const data = await response.json().catch(() => ({}));
+                addToast('error', data.detail || 'No se pudieron enviar los emails');
+            }
+        } catch (error) {
+            console.error('Error notifying subscribers:', error);
+            addToast('error', 'Error al enviar emails');
         } finally {
             setIsSaving(false);
         }
@@ -487,6 +513,7 @@ export default function ActivityManager() {
         setIsCropModalOpen(false);
 
         setHasReminder(false);
+        setNotifySubscribers(false);
         setPollOptions([]);
         setAllowCustomSuggestions(false);
         setAllowMultipleSelections(false);
@@ -611,6 +638,24 @@ export default function ActivityManager() {
                                             </button>
                                         )}
                                     </div>
+                                )}
+
+                                {item.is_active && !item.activity_data?.subscribers_notified_at && (
+                                    <button
+                                        type="button"
+                                        disabled={isSaving}
+                                        onClick={() => handleNotifySubscribers(item)}
+                                        className="w-full mt-4 py-2.5 px-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-bold text-amber-900 hover:bg-amber-100 hover:border-amber-300 flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm disabled:opacity-50"
+                                    >
+                                        <EnvelopeIcon className="h-4 w-4" />
+                                        Enviar emails a suscriptores
+                                    </button>
+                                )}
+                                {item.activity_data?.subscribers_notified_at && (
+                                    <p className="mt-3 text-[10px] font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-1.5">
+                                        <EnvelopeIcon className="h-3.5 w-3.5" />
+                                        Emails ya enviados
+                                    </p>
                                 )}
                             </div>
                             <div className="flex border-t border-gray-100 bg-gray-50/30">
@@ -792,6 +837,32 @@ export default function ActivityManager() {
                                                     </div>
                                                 </div>
                                             )}
+
+                                            <div className="md:col-span-2">
+                                                {editingItem?.activity_data?.subscribers_notified_at ? (
+                                                    <div className="flex items-center gap-3 bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                                                        <EnvelopeIcon className="h-5 w-5 text-emerald-600 shrink-0" />
+                                                        <p className="text-sm font-bold text-emerald-900">
+                                                            Emails ya enviados a los suscriptores
+                                                            <span className="block text-xs font-medium text-emerald-800/80 mt-0.5">No se volverán a enviar automáticamente.</span>
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex items-center gap-3 bg-amber-50/70 p-4 rounded-xl border border-amber-100">
+                                                        <input
+                                                            type="checkbox"
+                                                            id="notifySubscribers"
+                                                            checked={notifySubscribers}
+                                                            onChange={e => setNotifySubscribers(e.target.checked)}
+                                                            className="w-5 h-5 rounded text-amber-600 focus:ring-amber-500 border-gray-300"
+                                                        />
+                                                        <label htmlFor="notifySubscribers" className="text-sm font-bold text-amber-950">
+                                                            Notificar por email a los suscriptores
+                                                            <span className="block text-xs font-medium text-amber-800/80 mt-0.5">Desactivado por defecto. Si no lo marcas, podrás enviarlos después desde la tarjeta.</span>
+                                                        </label>
+                                                    </div>
+                                                )}
+                                            </div>
 
                                             <div className="md:col-span-2">
                                                 <label className="block text-sm font-semibold text-gray-700 mb-1">Imagen destacada</label>

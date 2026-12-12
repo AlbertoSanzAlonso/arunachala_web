@@ -104,11 +104,11 @@ def create_suggestion(
     contact_name = _normalize_custom_text(suggestion.contact_name)
     contact = _normalize_custom_text(suggestion.contact)
 
-    # Poll votes / custom proposals linked to an activity require a contact
-    if suggestion.activity_id and (not contact_name or not contact):
+    # Poll votes / custom proposals linked to an activity require a name; email/phone is optional
+    if suggestion.activity_id and not contact_name:
         raise HTTPException(
             status_code=400,
-            detail="Indica tu nombre y un contacto (email o teléfono) para registrar tu participación",
+            detail="Indica tu nombre para registrar tu participación",
         )
 
     custom_suggestion = suggestion.custom_suggestion
@@ -264,7 +264,13 @@ def update_general_proposal_status(id: int, status_update: StatusUpdate, db: Ses
     return {"message": "Status updated successfully"}
 
 @router.post("/general-proposals/{id}/share")
-def share_general_proposal(id: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def share_general_proposal(
+    id: int,
+    background_tasks: BackgroundTasks,
+    notify_subscribers: bool = Query(False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Share a general proposal as a votable activity with predefined voting options.
     The proposal is deleted from the inbox and converted into a public poll.
@@ -326,7 +332,7 @@ def share_general_proposal(id: int, background_tasks: BackgroundTasks, db: Sessi
         from app.api.activities import notify_subscribers_activity_change
         from app.core.translation_utils import auto_translate_background
 
-        if new_activity.is_active:
+        if new_activity.is_active and notify_subscribers:
             background_tasks.add_task(
                 notify_subscribers_activity_change,
                 new_activity.id,

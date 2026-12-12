@@ -100,12 +100,23 @@ def validate_course_schedule(db: Session, activity_data_str: str | None, type: s
                 detail=f"Conflicto de horario: Ya existe '{overlap.name}' el {day} de {overlap.start} a {overlap.end}."
             )
 
+def _mark_subscribers_notified(db: Session, activity: Activity) -> None:
+    data = dict(activity.activity_data or {})
+    data["subscribers_notified_at"] = datetime.utcnow().isoformat() + "Z"
+    activity.activity_data = data
+    # Ensure JSONB change is detected
+    from sqlalchemy.orm.attributes import flag_modified
+    flag_modified(activity, "activity_data")
+    db.commit()
+
+
 async def notify_subscribers_activity_change(activity_id: int, db_session_factory, notification_type: str = "new", deleted_data: dict = None):
     """Background task to notify subscribers about activity changes (new, update, delete)"""
     db = db_session_factory()
     try:
         activity_data = None
         activity_id_for_url = activity_id
+        activity = None
 
         if deleted_data:
             activity_data = deleted_data
@@ -133,6 +144,9 @@ async def notify_subscribers_activity_change(activity_id: int, db_session_factor
         ]
         
         if not recipients:
+            # Still mark as notified so the UI doesn't keep offering a useless send
+            if activity is not None and notification_type != "delete":
+                _mark_subscribers_notified(db, activity)
             return
         
         frontend_url = os.getenv("FRONTEND_URL", "https://www.yogayterapiasarunachala.es")
@@ -148,6 +162,9 @@ async def notify_subscribers_activity_change(activity_id: int, db_session_factor
             await email_service.send_suggestion_notification(recipients, activity_data, activity_url, notification_type)
         else:
             await email_service.send_activity_notification(recipients, activity_data, activity_url, notification_type)
+
+        if activity is not None and notification_type != "delete":
+            _mark_subscribers_notified(db, activity)
     except Exception as e:
         print(f"Error in notify_subscribers_activity_change: {e}")
     finally:
@@ -389,6 +406,7 @@ async def create_activity(
     slug: str = Form(None),
     image: UploadFile = File(None),
     is_active: bool = Form(True),
+    notify_subscribers: bool = Form(False),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -508,7 +526,7 @@ async def create_activity(
                 translation_fields
             )
     
-    if new_activity.is_active:
+    if new_activity.is_active and notify_subscribers:
         background_tasks.add_task(
             notify_subscribers_activity_change,
             new_activity.id,
@@ -517,6 +535,7 @@ async def create_activity(
         )
     
     return new_activity
+
 
 @router.put("/{activity_id}", response_model=ActivityResponse)
 async def update_activity(
@@ -534,6 +553,7 @@ async def update_activity(
     slug: str = Form(None),
     is_active: bool = Form(None),
     is_finished_acknowledged: bool = Form(None),
+    notify_subscribers: bool = Form(False),
     image: UploadFile = File(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
@@ -670,8 +690,9 @@ async def update_activity(
                 translation_fields
             )
 
-    # Notify subscribers if it's active and not a suggestion
-    if activity.is_active and (type or activity.type) != 'sugerencia':
+    # Notify subscribers only when explicitly requested and not already sent
+    already_notified = isinstance(activity.activity_data, dict) and activity.activity_data.get("subscribers_notified_at")
+    if activity.is_active and notify_subscribers and not already_notified:
         background_tasks.add_task(
             notify_subscribers_activity_change,
             activity.id,
@@ -680,6 +701,37 @@ async def update_activity(
         )
 
     return activity
+
+
+@router.post("/{activity_id}/notify-subscribers")
+async def notify_activity_subscribers(
+    activity_id: int,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Send subscriber emails for an activity that has not been notified yet."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    activity = db.query(Activity).filter(Activity.id == activity_id).first()
+    if not activity:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    if not activity.is_active:
+        raise HTTPException(status_code=400, detail="La actividad no está activa")
+
+    data = activity.activity_data if isinstance(activity.activity_data, dict) else {}
+    if data.get("subscribers_notified_at"):
+        raise HTTPException(status_code=400, detail="Los emails ya se enviaron para esta publicación")
+
+    background_tasks.add_task(
+        notify_subscribers_activity_change,
+        activity.id,
+        SessionLocal,
+        "new",
+    )
+    return {"message": "Notificación encolada", "activity_id": activity.id}
+
 
 @router.post("/{activity_id}/acknowledge-finish")
 async def acknowledge_activity_finish(

@@ -426,10 +426,10 @@
       "or_propose": "O proposa alguna cosa nova:",
       "contact_name_label": "El teu nom",
       "contact_name_placeholder": "Nom",
-      "contact_label": "El teu contacte",
+      "contact_label": "El teu contacte (opcional)",
       "contact_placeholder": "Email o telèfon",
-      "contact_hint": "Així sabrem qui ha proposat o donat suport a cada idea.",
-      "contact_required": "Indica el teu nom i un contacte (email o telèfon) per continuar."
+      "contact_hint": "El nom és obligatori; l'email o telèfon és opcional.",
+      "contact_required": "Indica el teu nom per continuar."
     },
     "subscription": {
       "title": "Rep les nostres novetats",

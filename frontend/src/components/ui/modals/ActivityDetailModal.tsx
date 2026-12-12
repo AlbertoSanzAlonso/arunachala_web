@@ -116,18 +116,31 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                     </button>
                 </div>
 
-                <div className="overflow-y-auto custom-scrollbar flex-1 bg-bone/30">
+                <div className="flex-1 min-h-0 flex flex-col bg-bone/30">
                     {activity.type === 'sugerencia' ? (
-                        <div className="p-4 md:p-8 pt-20 md:pt-16">
-                            <DynamicPoll 
-                                activity={activity} 
-                                userSuggestions={userSuggestions} 
-                                showShare={false}
-                                onVote={onVote} 
-                            />
-                        </div>
-                    ) : (
                         <>
+                            {activity.image_url && (
+                                <div className="shrink-0 h-48 sm:h-56 md:h-64 w-full overflow-hidden relative">
+                                    <img
+                                        src={getImageUrl(activity.image_url)}
+                                        alt={getTranslated(activity, 'title', i18n.language)}
+                                        className="w-full h-full object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-bone/40 via-transparent to-transparent pointer-events-none" />
+                                </div>
+                            )}
+                            <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0 p-4 md:p-8">
+                                <DynamicPoll
+                                    activity={activity}
+                                    userSuggestions={userSuggestions}
+                                    showShare={false}
+                                    showImage={false}
+                                    onVote={onVote}
+                                />
+                            </div>
+                        </>
+                    ) : (
+                        <div className="overflow-y-auto custom-scrollbar flex-1">
                             <div className="h-64 md:h-96 relative">
                                 {activity.image_url ? (
                                     <img src={getImageUrl(activity.image_url)} alt={getTranslated(activity, 'title', i18n.language)} className="w-full h-full object-cover" />
@@ -203,7 +216,7 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                                     </button>
                                 </div>
                             </div>
-                        </>
+                        </div>
                     )}
                 </div>
             </motion.div>

@@ -427,10 +427,10 @@
       "or_propose": "O propón algo nuevo:",
       "contact_name_label": "Tu nombre",
       "contact_name_placeholder": "Nombre",
-      "contact_label": "Tu contacto",
+      "contact_label": "Tu contacto (opcional)",
       "contact_placeholder": "Email o teléfono",
-      "contact_hint": "Así sabremos quién ha propuesto o apoyado cada idea.",
-      "contact_required": "Indica tu nombre y un contacto (email o teléfono) para continuar."
+      "contact_hint": "El nombre es obligatorio; el email o teléfono es opcional.",
+      "contact_required": "Indica tu nombre para continuar."
     },
     "subscription": {
       "title": "Recibe nuestras novedades",

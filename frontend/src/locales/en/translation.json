@@ -426,10 +426,10 @@
       "or_propose": "Or propose something new:",
       "contact_name_label": "Your name",
       "contact_name_placeholder": "Name",
-      "contact_label": "Your contact",
+      "contact_label": "Your contact (optional)",
       "contact_placeholder": "Email or phone",
-      "contact_hint": "So we know who proposed or supported each idea.",
-      "contact_required": "Please enter your name and a contact (email or phone) to continue."
+      "contact_hint": "Name is required; email or phone is optional.",
+      "contact_required": "Please enter your name to continue."
     },
     "subscription": {
       "title": "Receive our news",
