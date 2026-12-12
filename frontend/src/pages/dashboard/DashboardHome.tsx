@@ -6,6 +6,7 @@ import {
     EyeIcon,
     UserGroupIcon,
     TrashIcon,
+    PencilIcon,
     EnvelopeIcon,
     ChevronDownIcon,
     BoltIcon,
@@ -110,6 +111,9 @@ export default function DashboardHome() {
     const [showCommentModal, setShowCommentModal] = useState(false);
     const [selectedPoll, setSelectedPoll] = useState<ActivitySuggestion | null>(null);
     const [showPollComments, setShowPollComments] = useState(false);
+    const [editingPollProposalKey, setEditingPollProposalKey] = useState<string | null>(null);
+    const [editingPollProposalText, setEditingPollProposalText] = useState('');
+    const [isSavingPollProposal, setIsSavingPollProposal] = useState(false);
     const [stats, setStats] = useState<any>(null);
     const [rankings, setRankings] = useState<any[]>([]);
     const [activitiesLimit, setActivitiesLimit] = useState(5);
@@ -228,6 +232,85 @@ export default function DashboardHome() {
         });
     };
 
+    const pollProposalKey = (comment: NonNullable<ActivitySuggestion['user_comments']>[number]) =>
+        `${comment.option}::${comment.text}::${comment.date}::${comment.id ?? ''}`;
+
+    const startEditPollProposal = (comment: NonNullable<ActivitySuggestion['user_comments']>[number]) => {
+        if (comment.option !== 'custom') {
+            setNotification({ type: 'error', message: 'Solo se pueden editar las propuestas públicas' });
+            return;
+        }
+        setEditingPollProposalKey(pollProposalKey(comment));
+        setEditingPollProposalText(comment.text);
+    };
+
+    const cancelEditPollProposal = () => {
+        setEditingPollProposalKey(null);
+        setEditingPollProposalText('');
+    };
+
+    const savePollProposal = async (comment: NonNullable<ActivitySuggestion['user_comments']>[number]) => {
+        if (!selectedPoll) return;
+        const nextText = editingPollProposalText.trim();
+        if (!nextText) {
+            setNotification({ type: 'error', message: '❌ El texto no puede estar vacío' });
+            return;
+        }
+        if (nextText === comment.text) {
+            cancelEditPollProposal();
+            return;
+        }
+
+        const token = sessionStorage.getItem('access_token');
+        setIsSavingPollProposal(true);
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/suggestions/custom-group`, {
+                method: 'PUT',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    activity_id: selectedPoll.id,
+                    text: comment.text,
+                    new_text: nextText,
+                }),
+            });
+
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                const savedText = data.text || nextText;
+                const patchComment = (c: NonNullable<ActivitySuggestion['user_comments']>[number]) =>
+                    c.option === comment.option && c.text === comment.text && c.date === comment.date
+                        ? { ...c, text: savedText }
+                        : c;
+
+                setSelectedPoll((prev) =>
+                    prev
+                        ? { ...prev, user_comments: (prev.user_comments || []).map(patchComment) }
+                        : prev
+                );
+                setSuggestions((prev) =>
+                    prev.map((s) =>
+                        s.id === selectedPoll.id
+                            ? { ...s, user_comments: (s.user_comments || []).map(patchComment) }
+                            : s
+                    )
+                );
+                cancelEditPollProposal();
+                setNotification({ type: 'success', message: '✅ Propuesta actualizada' });
+            } else {
+                const data = await res.json().catch(() => ({}));
+                setNotification({ type: 'error', message: `❌ ${data.detail || 'Error al actualizar'}` });
+            }
+        } catch (error) {
+            console.error(error);
+            setNotification({ type: 'error', message: '❌ Error al actualizar' });
+        } finally {
+            setIsSavingPollProposal(false);
+        }
+    };
+
     const deletePollProposal = async (comment: NonNullable<ActivitySuggestion['user_comments']>[number]) => {
         if (!selectedPoll) return;
         const token = sessionStorage.getItem('access_token');
@@ -256,6 +339,7 @@ export default function DashboardHome() {
             }
 
             if (res.ok) {
+                cancelEditPollProposal();
                 setSelectedPoll((prev) =>
                     prev
                         ? {
@@ -1223,7 +1307,7 @@ export default function DashboardHome() {
                         <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
                             <Transition.Child
                                 as="div"
-                                className="w-full max-w-5xl"
+                                className="w-full max-w-6xl"
                                 enter="ease-out duration-300"
                                 enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 enterTo="opacity-100 translate-y-0 sm:scale-100"
@@ -1231,24 +1315,33 @@ export default function DashboardHome() {
                                 leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
-                                <Dialog.Panel className="relative transform overflow-hidden rounded-[32px] bg-white text-left shadow-2xl transition-all w-full border border-gray-100 flex flex-col max-h-[90vh]">
-                                    <div className="px-6 sm:px-8 py-5 border-b border-gray-100 shrink-0">
+                                <Dialog.Panel className="relative transform overflow-hidden rounded-[32px] bg-white text-left shadow-2xl transition-all w-full max-w-6xl min-w-0 border border-gray-100 flex flex-col max-h-[90vh]">
+                                    <div className="px-6 sm:px-10 py-6 border-b border-gray-100 shrink-0">
                                         <div className="flex justify-between items-start gap-4">
                                             <div>
                                                 <h3 className="text-2xl font-black text-gray-900 mb-1">Comentarios y Propuestas</h3>
                                                 <p className="text-gray-500 italic text-sm">{selectedPoll?.title}</p>
                                             </div>
-                                            <button onClick={() => setShowPollComments(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors shrink-0">
+                                            <button
+                                                onClick={() => {
+                                                    cancelEditPollProposal();
+                                                    setShowPollComments(false);
+                                                }}
+                                                className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors shrink-0"
+                                            >
                                                 <XMarkIcon className="h-6 w-6" />
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div className="px-6 sm:px-8 py-5 overflow-y-auto custom-scrollbar flex-1">
+                                    <div className="px-6 sm:px-10 py-6 overflow-y-auto custom-scrollbar flex-1">
                                         {selectedPoll?.user_comments && selectedPoll.user_comments.length > 0 ? (
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            {selectedPoll.user_comments.map((comment, idx) => (
-                                                <div key={idx} className="bg-gray-50 rounded-2xl p-5 border border-gray-100 relative h-full flex flex-col">
+                                            <div className="space-y-4">
+                                            {selectedPoll.user_comments.map((comment, idx) => {
+                                                const key = pollProposalKey(comment);
+                                                const isEditing = editingPollProposalKey === key;
+                                                return (
+                                                <div key={idx} className="bg-gray-50 rounded-2xl p-5 sm:p-6 border border-gray-100 relative flex flex-col">
                                                     <div className="flex justify-between items-start mb-3 gap-2">
                                                         <span className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full ${comment.option === 'custom' ? 'bg-primary-100 text-primary-700' : 'bg-gray-200 text-gray-600'}`}>
                                                             {comment.option === 'custom' ? 'Propuesta Pública' : comment.option}
@@ -1257,16 +1350,27 @@ export default function DashboardHome() {
                                                             {new Date(comment.date).toLocaleDateString('es-ES')}
                                                         </span>
                                                     </div>
-                                                    <p className="text-gray-800 text-sm leading-relaxed mb-2">"{comment.text}"</p>
+                                                    {isEditing ? (
+                                                        <textarea
+                                                            value={editingPollProposalText}
+                                                            onChange={(e) => setEditingPollProposalText(e.target.value)}
+                                                            rows={3}
+                                                            className="w-full rounded-xl border border-primary-200 bg-white px-4 py-3 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-200"
+                                                        />
+                                                    ) : (
+                                                        <p className="text-gray-800 text-base leading-relaxed mb-2">"{comment.text}"</p>
+                                                    )}
                                                     {(comment.contact_name || comment.contact) && (
                                                         <p className="text-xs text-gray-500 mb-2">
                                                             {[comment.contact_name, comment.contact].filter(Boolean).join(' · ')}
                                                         </p>
                                                     )}
-                                                    {comment.votes && comment.votes > 1 && (
+                                                    {(comment.votes || 0) > 0 && (
                                                         <div className="mt-3 flex items-center gap-1.5">
                                                             <UserGroupIcon className="w-4 h-4 text-primary-500" />
-                                                            <span className="text-xs font-bold text-primary-600">{comment.votes} personas apoyan esto</span>
+                                                            <span className="text-xs font-bold text-primary-600">
+                                                                {comment.votes} {(comment.votes || 0) === 1 ? 'voto' : 'votos'} en total
+                                                            </span>
                                                         </div>
                                                     )}
                                                     {comment.supporters && comment.supporters.length > 0 && (
@@ -1278,18 +1382,52 @@ export default function DashboardHome() {
                                                             ))}
                                                         </ul>
                                                     )}
-                                                    <div className="mt-auto pt-4 flex justify-end">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => deletePollProposal(comment)}
-                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-full border border-red-100 transition-all"
-                                                        >
-                                                            <TrashIcon className="w-3.5 h-3.5" />
-                                                            Eliminar
-                                                        </button>
+                                                    <div className="mt-4 pt-4 border-t border-gray-100 flex flex-wrap justify-end gap-2">
+                                                        {isEditing ? (
+                                                            <>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isSavingPollProposal}
+                                                                    onClick={cancelEditPollProposal}
+                                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-gray-600 hover:bg-white rounded-full border border-gray-200 transition-all disabled:opacity-50"
+                                                                >
+                                                                    Cancelar
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isSavingPollProposal || !editingPollProposalText.trim()}
+                                                                    onClick={() => savePollProposal(comment)}
+                                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-full transition-all disabled:opacity-50"
+                                                                >
+                                                                    {isSavingPollProposal ? 'Guardando...' : 'Guardar'}
+                                                                </button>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                {comment.option === 'custom' && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => startEditPollProposal(comment)}
+                                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-primary-700 hover:bg-primary-50 rounded-full border border-primary-100 transition-all"
+                                                                    >
+                                                                        <PencilIcon className="w-3.5 h-3.5" />
+                                                                        Editar
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => deletePollProposal(comment)}
+                                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-full border border-red-100 transition-all"
+                                                                >
+                                                                    <TrashIcon className="w-3.5 h-3.5" />
+                                                                    Eliminar
+                                                                </button>
+                                                            </>
+                                                        )}
                                                     </div>
                                                 </div>
-                                            ))}
+                                                );
+                                            })}
                                             </div>
                                         ) : (
                                             <div className="text-center py-10">
@@ -1300,7 +1438,10 @@ export default function DashboardHome() {
 
                                     <div className="p-6 bg-gray-50 flex justify-center shrink-0 border-t border-gray-100">
                                         <button
-                                            onClick={() => setShowPollComments(false)}
+                                            onClick={() => {
+                                                cancelEditPollProposal();
+                                                setShowPollComments(false);
+                                            }}
                                             className="px-8 py-3 bg-gray-900 text-white text-sm font-black uppercase tracking-widest rounded-full hover:bg-black transition-all shadow-xl"
                                         >
                                             Cerrar Ventana

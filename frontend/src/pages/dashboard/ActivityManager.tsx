@@ -255,6 +255,9 @@ export default function ActivityManager() {
     const [showModal, setShowModal] = useState(false);
     const [editingItem, setEditingItem] = useState<Activity | null>(null);
     const [showCommentModal, setShowCommentModal] = useState(false);
+    const [editingProposalKey, setEditingProposalKey] = useState<string | null>(null);
+    const [editingProposalText, setEditingProposalText] = useState('');
+    const [isSavingProposal, setIsSavingProposal] = useState(false);
 
     // Initialize tab from URL
     const initialTab = (searchParams.get('tab') as 'talleres' | 'eventos' | 'sugerencias') || 'talleres';
@@ -439,6 +442,79 @@ export default function ActivityManager() {
         }
     };
 
+    const proposalKey = (comment: NonNullable<Activity['user_comments']>[number]) =>
+        `${comment.option}::${comment.text}::${comment.date}::${comment.id ?? ''}`;
+
+    const startEditProposal = (comment: NonNullable<Activity['user_comments']>[number]) => {
+        if (comment.option !== 'custom') {
+            addToast('error', 'Solo se pueden editar las propuestas personalizadas');
+            return;
+        }
+        setEditingProposalKey(proposalKey(comment));
+        setEditingProposalText(comment.text);
+    };
+
+    const cancelEditProposal = () => {
+        setEditingProposalKey(null);
+        setEditingProposalText('');
+    };
+
+    const handleSaveProposal = async (comment: NonNullable<Activity['user_comments']>[number]) => {
+        if (!editingItem) return;
+        const nextText = editingProposalText.trim();
+        if (!nextText) {
+            addToast('error', 'El texto no puede estar vacío');
+            return;
+        }
+        if (nextText === comment.text) {
+            cancelEditProposal();
+            return;
+        }
+
+        const token = sessionStorage.getItem('access_token');
+        setIsSavingProposal(true);
+        try {
+            const res = await fetch(`${API_URL}/api/suggestions/custom-group`, {
+                method: 'PUT',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    activity_id: editingItem.id,
+                    text: comment.text,
+                    new_text: nextText,
+                }),
+            });
+
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                const savedText = data.text || nextText;
+                addToast('success', 'Propuesta actualizada');
+                setEditingItem((prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              user_comments: (prev.user_comments || []).map((c) =>
+                                  c === comment ? { ...c, text: savedText } : c
+                              ),
+                          }
+                        : prev
+                );
+                cancelEditProposal();
+                await fetchItems();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                addToast('error', data.detail || 'Error al actualizar');
+            }
+        } catch (error) {
+            console.error(error);
+            addToast('error', 'Error al actualizar');
+        } finally {
+            setIsSavingProposal(false);
+        }
+    };
+
     const handleDeleteProposal = async (comment: NonNullable<Activity['user_comments']>[number]) => {
         if (!editingItem) return;
         const label = comment.text?.slice(0, 60) || 'esta propuesta';
@@ -468,6 +544,7 @@ export default function ActivityManager() {
 
             if (res.ok) {
                 addToast('success', 'Propuesta eliminada');
+                cancelEditProposal();
                 setEditingItem((prev) =>
                     prev
                         ? {
@@ -1112,7 +1189,7 @@ export default function ActivityManager() {
                         <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
                             <Transition.Child
                                 as="div"
-                                className="w-full max-w-5xl"
+                                className="w-full max-w-6xl"
                                 enter="ease-out duration-300"
                                 enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 enterTo="opacity-100 translate-y-0 sm:scale-100"
@@ -1120,8 +1197,8 @@ export default function ActivityManager() {
                                 leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                 leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                             >
-                                <Dialog.Panel className="bg-white rounded-3xl w-full relative shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                                    <div className="p-5 sm:p-6 border-b flex justify-between items-center bg-gray-50/50 shrink-0">
+                                <Dialog.Panel className="bg-white rounded-3xl w-full max-w-6xl relative shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                                    <div className="p-5 sm:p-8 border-b flex justify-between items-center bg-gray-50/50 shrink-0">
                                         <div className="flex items-center gap-3">
                                             <div className="p-2 bg-primary-100 rounded-xl">
                                                 <ChatBubbleLeftRightIcon className="h-5 w-5 text-primary-600" />
@@ -1131,20 +1208,38 @@ export default function ActivityManager() {
                                                 <p className="text-xs text-gray-500 font-medium">{editingItem?.title}</p>
                                             </div>
                                         </div>
-                                        <button onClick={() => setShowCommentModal(false)} className="p-2 hover:bg-gray-200 rounded-full text-gray-400 transition-colors">
+                                        <button
+                                            onClick={() => {
+                                                cancelEditProposal();
+                                                setShowCommentModal(false);
+                                            }}
+                                            className="p-2 hover:bg-gray-200 rounded-full text-gray-400 transition-colors"
+                                        >
                                             <XMarkIcon className="h-6 w-6" />
                                         </button>
                                     </div>
 
-                                    <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar">
+                                    <div className="p-5 sm:p-8 overflow-y-auto custom-scrollbar">
                                         {editingItem?.user_comments && editingItem.user_comments.length > 0 ? (
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            {editingItem.user_comments.map((comment, idx) => (
-                                                <div key={idx} className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-3 relative group hover:border-primary-200 transition-all h-full flex flex-col">
+                                            <div className="space-y-4">
+                                            {editingItem.user_comments.map((comment, idx) => {
+                                                const key = proposalKey(comment);
+                                                const isEditing = editingProposalKey === key;
+                                                return (
+                                                <div key={idx} className="bg-white border border-gray-100 rounded-2xl p-5 sm:p-6 shadow-sm space-y-3 relative group hover:border-primary-200 transition-all flex flex-col">
                                                     <div className="absolute top-0 left-0 w-1.5 h-full bg-primary-100 rounded-full group-hover:bg-primary-500 transition-colors" />
-                                                    <p className="text-gray-800 text-sm leading-relaxed italic pl-2">
-                                                        "{comment.text}"
-                                                    </p>
+                                                    {isEditing ? (
+                                                        <textarea
+                                                            value={editingProposalText}
+                                                            onChange={(e) => setEditingProposalText(e.target.value)}
+                                                            rows={3}
+                                                            className="w-full rounded-xl border border-primary-200 bg-white px-4 py-3 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-200 ml-2"
+                                                        />
+                                                    ) : (
+                                                        <p className="text-gray-800 text-base leading-relaxed italic pl-2">
+                                                            "{comment.text}"
+                                                        </p>
+                                                    )}
                                                     {(comment.contact_name || comment.contact) && (
                                                         <p className="text-xs text-gray-500 pl-2">
                                                             {[comment.contact_name, comment.contact].filter(Boolean).join(' · ')}
@@ -1159,27 +1254,61 @@ export default function ActivityManager() {
                                                             ))}
                                                         </ul>
                                                     )}
-                                                    <div className="flex justify-between items-center pt-3 border-t border-gray-50 text-[10px] uppercase tracking-widest font-black pl-2 gap-2 mt-auto">
+                                                    <div className="flex flex-wrap justify-between items-center pt-3 border-t border-gray-50 text-[10px] uppercase tracking-widest font-black pl-2 gap-2 mt-auto">
                                                         <span className={comment.option === 'custom' ? 'text-primary-600 bg-primary-50 px-2 py-1 rounded' : 'text-gray-400'}>
                                                             {comment.option === 'custom' ? '💡 Propuesta Personalizada' : (comment.option ? `Voto: ${comment.option}` : 'Sin voto')}
-                                                            {comment.votes && comment.votes > 1 ? ` · ${comment.votes} votos` : ''}
+                                                            {comment.votes ? ` · ${comment.votes} ${(comment.votes || 0) === 1 ? 'voto' : 'votos'}` : ''}
                                                         </span>
-                                                        <div className="flex items-center gap-2">
+                                                        <div className="flex items-center gap-2 flex-wrap justify-end">
                                                             <span className="text-gray-400 whitespace-nowrap">
                                                                 {new Date(comment.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
                                                             </span>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleDeleteProposal(comment)}
-                                                                className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-black text-red-600 hover:bg-red-50 rounded-lg border border-red-100 transition-all"
-                                                            >
-                                                                <TrashIcon className="h-3.5 w-3.5" />
-                                                                Eliminar
-                                                            </button>
+                                                            {isEditing ? (
+                                                                <>
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={isSavingProposal}
+                                                                        onClick={cancelEditProposal}
+                                                                        className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-black text-gray-600 hover:bg-gray-50 rounded-lg border border-gray-200 transition-all disabled:opacity-50"
+                                                                    >
+                                                                        Cancelar
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={isSavingProposal || !editingProposalText.trim()}
+                                                                        onClick={() => handleSaveProposal(comment)}
+                                                                        className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-black text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-all disabled:opacity-50"
+                                                                    >
+                                                                        {isSavingProposal ? 'Guardando...' : 'Guardar'}
+                                                                    </button>
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    {comment.option === 'custom' && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => startEditProposal(comment)}
+                                                                            className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-black text-primary-700 hover:bg-primary-50 rounded-lg border border-primary-100 transition-all"
+                                                                        >
+                                                                            <PencilIcon className="h-3.5 w-3.5" />
+                                                                            Editar
+                                                                        </button>
+                                                                    )}
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleDeleteProposal(comment)}
+                                                                        className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-black text-red-600 hover:bg-red-50 rounded-lg border border-red-100 transition-all"
+                                                                    >
+                                                                        <TrashIcon className="h-3.5 w-3.5" />
+                                                                        Eliminar
+                                                                    </button>
+                                                                </>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </div>
-                                            ))}
+                                                );
+                                            })}
                                             </div>
                                         ) : (
                                             <div className="text-center py-20 text-gray-400">
@@ -1191,7 +1320,10 @@ export default function ActivityManager() {
 
                                     <div className="p-6 border-t bg-gray-50/50 flex justify-end">
                                         <button
-                                            onClick={() => setShowCommentModal(false)}
+                                            onClick={() => {
+                                                cancelEditProposal();
+                                                setShowCommentModal(false);
+                                            }}
                                             className="px-8 py-2.5 bg-gray-900 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-gray-800 transition-all shadow-lg shadow-gray-200"
                                         >
                                             Cerrar

@@ -364,6 +364,52 @@ def delete_general_proposal(id: int = Query(..., description="ID of the proposal
     return {"message": "Propuesta eliminada correctamente"}
 
 
+class CustomGroupUpdate(BaseModel):
+    activity_id: int
+    text: str
+    new_text: str
+
+
+@router.put("/custom-group")
+def update_custom_proposal_group(
+    payload: CustomGroupUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Rename all custom proposals that match the same text (case-insensitive) for an activity."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    key = (payload.text or "").strip().casefold()
+    new_text = (payload.new_text or "").strip()
+    if not key or not new_text:
+        raise HTTPException(status_code=400, detail="Texto de propuesta vacío")
+
+    rows = db.query(Suggestion).filter(
+        Suggestion.activity_id == payload.activity_id,
+        Suggestion.activity_type == "custom",
+        Suggestion.custom_suggestion != None,
+        Suggestion.custom_suggestion != "",
+    ).all()
+
+    to_update = [
+        row for row in rows
+        if row.custom_suggestion and row.custom_suggestion.strip().casefold() == key
+    ]
+    if not to_update:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+
+    canonical = _canonical_custom_suggestion(db, payload.activity_id, new_text) or new_text
+    # Prefer the admin-provided casing when renaming the whole group.
+    if canonical.casefold() == new_text.casefold():
+        canonical = new_text
+
+    for row in to_update:
+        row.custom_suggestion = canonical
+    db.commit()
+    return {"message": "Propuesta actualizada correctamente", "updated": len(to_update), "text": canonical}
+
+
 @router.delete("/custom-group")
 def delete_custom_proposal_group(
     activity_id: int = Query(...),
