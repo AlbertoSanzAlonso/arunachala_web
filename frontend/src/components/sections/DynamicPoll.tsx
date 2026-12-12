@@ -478,17 +478,12 @@ const DynamicPoll: React.FC<DynamicPollProps> = ({ activity, userSuggestions, on
                                         className={`w-full px-4 py-4 md:px-6 md:py-5 rounded-2xl border-2 flex items-center justify-between gap-3 ${isMine ? 'border-matcha bg-matcha/10' : 'border-forest/5 bg-white/50'}`}
                                     >
                                         <div
-                                            className="shrink-0 flex flex-col items-center justify-center min-w-[3.25rem] px-2 py-1.5 rounded-xl bg-matcha/15"
+                                            className="shrink-0 flex items-center justify-center min-w-[3.25rem] min-h-[3.25rem] px-2 py-1.5 rounded-xl bg-matcha/15"
                                             title={t('activities.suggestions.votes_total_hint')}
                                             aria-label={`${proposal.votes} ${proposal.votes === 1 ? t('activities.suggestions.voto_unit') : t('activities.suggestions.voto_plural')}`}
                                         >
                                             <span className="text-lg md:text-xl font-headers font-bold text-forest tabular-nums leading-none">
                                                 {proposal.votes}
-                                            </span>
-                                            <span className="text-[9px] font-bold uppercase tracking-widest text-matcha mt-1">
-                                                {proposal.votes === 1
-                                                    ? t('activities.suggestions.voto_unit')
-                                                    : t('activities.suggestions.voto_plural')}
                                             </span>
                                         </div>
                                         <div className="flex-1 min-w-0 text-left">
