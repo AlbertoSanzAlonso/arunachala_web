@@ -470,9 +470,15 @@ function injectRoot(html, innerHtml) {
 }
 
 async function fetchJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-  return response.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+    return response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function fetchJsonOr(url, fallback) {
@@ -496,10 +502,11 @@ async function main() {
   const template = fs.readFileSync(templatePath, 'utf8');
   const routes = fs.existsSync(routesPath) ? JSON.parse(fs.readFileSync(routesPath, 'utf8')) : [];
 
-  console.log('Prerender: obteniendo contenido de la API...');
+  console.log(`Prerender: obteniendo contenido de la API (${API_BASE})...`);
+  // Nunca tumbar el build si la API no es alcanzable durante el deploy.
   const [articles, meditations, news, activities, yogaClasses, massages, therapies, promotions] = await Promise.all([
-    fetchJson(`${API_BASE}/api/content?type=article&status=published`),
-    fetchJson(`${API_BASE}/api/content?type=meditation&status=published`),
+    fetchJsonOr(`${API_BASE}/api/content?type=article&status=published`, []),
+    fetchJsonOr(`${API_BASE}/api/content?type=meditation&status=published`, []),
     fetchJsonOr(`${API_BASE}/api/content?type=announcement&status=published`, []),
     fetchJsonOr(`${API_BASE}/api/activities/`, []),
     fetchJsonOr(`${API_BASE}/api/yoga-classes`, []),
@@ -507,6 +514,15 @@ async function main() {
     fetchJsonOr(`${API_BASE}/api/treatments/therapies`, []),
     fetchJsonOr(`${API_BASE}/api/promotions/`, []),
   ]);
+
+  if (
+    articles.length === 0 &&
+    meditations.length === 0 &&
+    news.length === 0 &&
+    activities.length === 0
+  ) {
+    console.warn('Prerender: API sin datos o inalcanzable; se generan páginas estáticas disponibles.');
+  }
 
   const articlesBySlug = Object.fromEntries(
     articles.filter((a) => a.slug).map((a) => [a.slug, a])
@@ -595,6 +611,7 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Prerender: error —', err.message);
-  process.exit(1);
+  console.warn('Prerender: error no bloqueante —', err.message);
+  // El SPA ya está construido; fallar aquí no debe abortar el deploy.
+  process.exit(0);
 });
