@@ -328,6 +328,7 @@ class Promotion(Base):
     discount_code = Column(String, nullable=True)
     discount_percentage = Column(Integer, nullable=True)
     price = Column(String, nullable=True)
+    price_period = Column(String, nullable=True)  # session|class|week|month|quarter|year
     image_url = Column(String, nullable=True)
     start_date = Column(DateTime(timezone=True), nullable=True)
     end_date = Column(DateTime(timezone=True), nullable=True)

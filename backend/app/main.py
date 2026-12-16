@@ -59,6 +59,7 @@ async def startup_event():
             "ALTER TABLE mantras ADD COLUMN IF NOT EXISTS translations JSONB;",
             "ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS contact_name VARCHAR;",
             "ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS contact VARCHAR;",
+            "ALTER TABLE promotions ADD COLUMN IF NOT EXISTS price_period VARCHAR;",
         ]:
             try:
                 conn.execute(text(col_query))

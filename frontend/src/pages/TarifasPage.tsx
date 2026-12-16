@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../config';
 import { useTranslation } from 'react-i18next';
 import { CurrencyEuroIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { getImageUrl } from '../utils/imageUtils';
+import { formatPriceWithPeriod } from '../utils/priceUtils';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BackButton from '../components/ui/BackButton';
@@ -15,6 +16,7 @@ interface Tarifa {
     title: string;
     description: string;
     price: string;
+    price_period?: string | null;
     image_url?: string;
     translations?: any;
 }
@@ -122,7 +124,7 @@ const TarifasPage: React.FC = () => {
 
                                         <div className="mt-auto pt-6 border-t border-gray-50 w-full">
                                             <span className="text-4xl font-headers text-forest font-bold tracking-tight">
-                                                {tarifa.price}
+                                                {formatPriceWithPeriod(tarifa.price, tarifa.price_period, t)}
                                             </span>
                                         </div>
                                     </motion.div>

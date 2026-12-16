@@ -33,6 +33,31 @@ def _escape(text: Optional[str]) -> str:
     return html.escape(text or "", quote=True)
 
 
+_PRICE_PERIOD_LABELS = {
+    "session": "sesión",
+    "class": "clase",
+    "week": "semana",
+    "month": "mes",
+    "quarter": "trimestre",
+    "year": "año",
+}
+
+
+def _format_price_with_period(price: Optional[str], period: Optional[str] = None) -> str:
+    if not price:
+        return ""
+    amount = str(price).strip()
+    if not amount:
+        return ""
+    if not re.search(r"[€$]|euro", amount, re.IGNORECASE):
+        amount = f"{amount} €"
+    key = (period or "").strip().lower()
+    label = _PRICE_PERIOD_LABELS.get(key)
+    if not label:
+        return amount
+    return f"{amount} / {label}"
+
+
 def _get_image_url(url: Optional[str]) -> str:
     if not url:
         return ""
@@ -559,7 +584,8 @@ def _price_items(items, label: str) -> str:
         if not price:
             continue
         name = getattr(item, "name", None) or getattr(item, "title", "")
-        rows.append(f"<li>{_escape(name)}: {_escape(str(price))}</li>")
+        formatted = _format_price_with_period(str(price), getattr(item, "price_period", None))
+        rows.append(f"<li>{_escape(name)}: {_escape(formatted)}</li>")
     if not rows:
         return ""
     return f"<section><h2>{_escape(label)}</h2><ul>{''.join(rows)}</ul></section>"

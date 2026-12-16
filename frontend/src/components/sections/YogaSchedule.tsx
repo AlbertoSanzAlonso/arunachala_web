@@ -6,6 +6,7 @@ import omSymbol from 'assets/images/om_symbol.webp';
 import { API_BASE_URL } from 'config';
 import { getTranslated } from 'utils/translate';
 import { activityPublicPath } from 'utils/activityPaths';
+import { formatPriceWithPeriod } from 'utils/priceUtils';
 
 
 
@@ -292,7 +293,7 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
                                                 <div className="mt-4 pt-4 border-t border-forest/5 flex items-center justify-between">
                                                     <span className="text-sm font-bold text-forest uppercase tracking-widest">{t('yoga.sections.price', 'Precio')}</span>
                                                     <span className="text-xl font-black text-matcha bg-matcha/10 px-3 py-1 rounded-lg">
-                                                        {tarifa.price}{!String(tarifa.price).includes('€') && !String(tarifa.price).toLowerCase().includes('euro') ? ' €' : ''}
+                                                        {formatPriceWithPeriod(tarifa.price, tarifa.price_period, t)}
                                                     </span>
                                                 </div>
                                             )}

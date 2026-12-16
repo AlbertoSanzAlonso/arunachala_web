@@ -808,6 +808,16 @@
       "answer": "Aruṇāchala news carries the centre's own notices: timetable changes, closures, new classes and activities in Cornellà de Llobregat. Each notice opens with the concrete fact and then explains the detail. If a change affects your booking, the contact phone is still +34 678 481 971."
     }
   },
+  "pricing": {
+    "periods": {
+      "session": "session",
+      "class": "class",
+      "week": "week",
+      "month": "month",
+      "quarter": "quarter",
+      "year": "year"
+    }
+  },
   "faq": {
     "seo_title": "Frequently asked questions | Aruṇāchala Yoga y Terapias",
     "seo_description": "Where Aruṇāchala is, how to book, prices published by the centre and how to reach Pasaje de Mateo Oliva 3, bajos, Cornellà de Llobregat.",

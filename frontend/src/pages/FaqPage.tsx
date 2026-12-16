@@ -7,6 +7,7 @@ import BackButton from '../components/ui/BackButton';
 import PageSEO from '../components/providers/PageSEO';
 import { API_BASE_URL } from '../config';
 import { BUSINESS, BUSINESS_ADDRESS_LINE, businessPostalAddress } from '../config/business';
+import { formatPriceWithPeriod } from '../utils/priceUtils';
 
 interface FaqItem {
     q: string;
@@ -18,6 +19,7 @@ interface PricedItem {
     name?: string;
     title?: string;
     price?: string;
+    price_period?: string;
     duration_min?: number;
 }
 
@@ -48,12 +50,6 @@ const FaqPage: React.FC = () => {
     }, []);
 
     const priced = (list: PricedItem[]) => list.filter((item) => item.price);
-
-    const formatPrice = (price: string) => {
-        const value = price.trim();
-        if (/[€$]|euro/i.test(value)) return value;
-        return `${value} €`;
-    };
 
     const structuredData = useMemo(() => ([
         {
@@ -132,7 +128,7 @@ const FaqPage: React.FC = () => {
                                                         {group.label(item)}
                                                         {item.duration_min ? ` · ${item.duration_min} min` : ''}
                                                     </span>
-                                                    <span className="font-medium text-forest whitespace-nowrap">{formatPrice(item.price || '')}</span>
+                                                    <span className="font-medium text-forest whitespace-nowrap">{formatPriceWithPeriod(item.price, item.price_period, t)}</span>
                                                 </li>
                                             ))}
                                         </ul>

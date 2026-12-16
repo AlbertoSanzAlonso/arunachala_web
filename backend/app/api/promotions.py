@@ -54,12 +54,28 @@ async def notify_subscribers_promotion_change(promotion_id: int, db_session_fact
 
 router = APIRouter(tags=["promotions"])
 
+PRICE_PERIODS = {"session", "class", "week", "month", "quarter", "year"}
+
+def _normalize_price_period(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    normalized = value.strip().lower()
+    if not normalized:
+        return None
+    if normalized not in PRICE_PERIODS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"price_period must be one of: {', '.join(sorted(PRICE_PERIODS))}",
+        )
+    return normalized
+
 class PromotionBase(BaseModel):
     title: str
     description: Optional[str] = None
     discount_code: Optional[str] = None
     discount_percentage: Optional[int] = None
     price: Optional[str] = None
+    price_period: Optional[str] = None
     image_url: Optional[str] = None
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
@@ -76,6 +92,7 @@ class PromotionUpdate(BaseModel):
     discount_code: Optional[str] = None
     discount_percentage: Optional[int] = None
     price: Optional[str] = None
+    price_period: Optional[str] = None
     image_url: Optional[str] = None
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
@@ -139,7 +156,9 @@ async def create_promotion(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    db_promotion = Promotion(**promotion.dict())
+    data = promotion.dict()
+    data["price_period"] = _normalize_price_period(data.get("price_period"))
+    db_promotion = Promotion(**data)
     db.add(db_promotion)
     db.commit()
     db.refresh(db_promotion)
@@ -204,6 +223,8 @@ async def update_promotion(
     original_discount_code = db_promotion.discount_code
 
     update_data = promotion_update.dict(exclude_unset=True)
+    if "price_period" in update_data:
+        update_data["price_period"] = _normalize_price_period(update_data.get("price_period"))
     for key, value in update_data.items():
         setattr(db_promotion, key, value)
     

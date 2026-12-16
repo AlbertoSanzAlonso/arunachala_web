@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { PlusIcon, PencilIcon, TrashIcon, PhotoIcon, TicketIcon, EyeIcon } from '@heroicons/react/24/outline';
 import { API_BASE_URL } from '../../config';
 import { getImageUrl } from '../../utils/imageUtils';
+import { formatPriceWithPeriod, PRICE_PERIOD_OPTIONS } from '../../utils/priceUtils';
 import PageLoader from '../../components/ui/PageLoader';
 import CropModal from '../../components/ui/modals/CropModal';
 
@@ -13,6 +14,7 @@ interface Promotion {
     discount_code: string | null;
     discount_percentage: number | null;
     price: string | null;
+    price_period: string | null;
     image_url: string | null;
     start_date: string | null;
     end_date: string | null;
@@ -33,6 +35,7 @@ export default function PromotionManager() {
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [price, setPrice] = useState('');
+    const [pricePeriod, setPricePeriod] = useState('');
     const [discountCode, setDiscountCode] = useState('');
     const [discountPercentage, setDiscountPercentage] = useState('');
     const [startDate, setStartDate] = useState('');
@@ -133,6 +136,7 @@ export default function PromotionManager() {
                 title,
                 description,
                 price: price || null,
+                price_period: isTarifa ? (pricePeriod || null) : null,
                 discount_code: discountCode || null,
                 discount_percentage: discountPercentage ? parseInt(discountPercentage) : null,
                 image_url: finalImageUrl,
@@ -177,6 +181,7 @@ export default function PromotionManager() {
         setTitle(item.title);
         setDescription(item.description || '');
         setPrice(item.price || '');
+        setPricePeriod(item.price_period || '');
         setDiscountCode(item.discount_code || '');
         setDiscountPercentage(item.discount_percentage?.toString() || '');
         setStartDate(item.start_date ? new Date(item.start_date).toISOString().slice(0, 16) : '');
@@ -215,6 +220,7 @@ export default function PromotionManager() {
         setTitle('');
         setDescription('');
         setPrice('');
+        setPricePeriod('');
         setDiscountCode('');
         setDiscountPercentage('');
         setStartDate('');
@@ -298,7 +304,11 @@ export default function PromotionManager() {
                                 </div>
                                 <p className="text-sm text-gray-500 mt-1 line-clamp-2">{item.description}</p>
                                 <div className="mt-4 flex items-center gap-2">
-                                    {item.price && <span className="px-2 py-1 bg-forest/10 text-forest rounded text-xs font-bold tracking-wider">{item.price}</span>}
+                                    {item.price && (
+                                        <span className="px-2 py-1 bg-forest/10 text-forest rounded text-xs font-bold tracking-wider">
+                                            {formatPriceWithPeriod(item.price, item.price_period)}
+                                        </span>
+                                    )}
                                     {item.discount_code && <span className="px-2 py-1 bg-indigo-50 text-indigo-700 rounded text-xs font-mono font-bold tracking-wider">{item.discount_code}</span>}
                                     {item.discount_percentage && <span className="px-2 py-1 bg-indigo-600 text-white rounded text-xs font-bold">-{item.discount_percentage}%</span>}
                                 </div>
@@ -348,9 +358,26 @@ export default function PromotionManager() {
 
                             {isTarifa ? (
                                 <>
-                                    <div>
-                                        <label className="block text-sm font-bold text-gray-700 mb-1">Precio *</label>
-                                        <input type="text" required={isTarifa} value={price} onChange={e => setPrice(e.target.value)} className="w-full rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 p-3 border" placeholder="Ej: 50€ / mes" />
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-sm font-bold text-gray-700 mb-1">Precio *</label>
+                                            <input type="text" required={isTarifa} value={price} onChange={e => setPrice(e.target.value)} className="w-full rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 p-3 border" placeholder="Ej: 50" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-bold text-gray-700 mb-1">Periodo</label>
+                                            <select
+                                                value={pricePeriod}
+                                                onChange={e => setPricePeriod(e.target.value)}
+                                                className="w-full rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 p-3 border bg-white"
+                                            >
+                                                <option value="">Sin periodo</option>
+                                                {PRICE_PERIOD_OPTIONS.map((option) => (
+                                                    <option key={option.value} value={option.value}>
+                                                        {option.labelEs}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
                                     </div>
                                     <div>
                                         <label className="block text-sm font-bold text-gray-700 mb-1">Días y Horarios</label>
