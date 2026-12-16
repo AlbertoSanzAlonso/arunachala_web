@@ -299,7 +299,7 @@ def build_activity_html(item: Activity) -> str:
     when = _format_dt(item.start_date)
     until = _format_dt(item.end_date)
     where = _escape(item.location or "Centro Arunachala, Cornellà de Llobregat")
-    price = _escape(item.price or "")
+    price = _escape(_format_price_with_period(item.price, getattr(item, "price_period", None)))
     facts = []
     if when:
         facts.append(f"<li>Inicio: {when}</li>")
