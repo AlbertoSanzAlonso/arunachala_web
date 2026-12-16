@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+
 export type PricePeriod = 'session' | 'class' | 'week' | 'month' | 'quarter' | 'year';
 
 export const PRICE_PERIOD_OPTIONS: { value: PricePeriod; labelEs: string }[] = [
@@ -38,7 +40,7 @@ export function normalizePriceAmount(price?: string | null): string {
 export function formatPriceWithPeriod(
     price?: string | null,
     period?: string | null,
-    t?: (key: string, fallback?: string) => string,
+    t?: TFunction,
 ): string {
     const amount = normalizePriceAmount(price);
     if (!amount) return '';
@@ -46,9 +48,10 @@ export function formatPriceWithPeriod(
     const key = (period || '').trim().toLowerCase() as PricePeriod;
     if (!key || !(key in PERIOD_FALLBACKS)) return amount;
 
+    const fallback = PERIOD_FALLBACKS[key];
     const label = t
-        ? t(PERIOD_I18N_KEYS[key], PERIOD_FALLBACKS[key])
-        : PERIOD_FALLBACKS[key];
+        ? String(t(PERIOD_I18N_KEYS[key], { defaultValue: fallback }))
+        : fallback;
 
     return `${amount} / ${label}`;
 }

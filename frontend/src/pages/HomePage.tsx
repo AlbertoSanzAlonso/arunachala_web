@@ -179,15 +179,15 @@ const HomePage: React.FC = () => {
 
                     {/* Navigation Buttons */}
                     <motion.div
-                        className="grid grid-cols-1 md:grid-cols-2 gap-4 short:gap-4 md:gap-12 short:md:gap-8 w-full text-center"
+                        className="grid grid-cols-1 md:grid-cols-2 gap-4 short:gap-4 md:gap-12 short:md:gap-8 w-full text-center items-stretch"
                         initial="hidden"
                         animate="visible"
                         variants={heroContainerVariants}
                     >
-                        <motion.div variants={heroItemVariants}>
+                        <motion.div variants={heroItemVariants} className="h-full">
                             <Link
                                 to="/clases-de-yoga"
-                                className="group cursor-pointer p-6 short:p-4 md:p-8 short:md:p-5 border-2 border-transparent hover:border-bone/50 rounded-xl transition-all duration-500 bg-black/20 hover:bg-black/40 backdrop-blur-sm flex flex-col items-center focus:outline-none focus:ring-2 focus:ring-bone/50"
+                                className="group cursor-pointer h-full p-6 short:p-4 md:p-8 short:md:p-5 border-2 border-transparent hover:border-bone/50 rounded-xl transition-all duration-500 bg-black/20 hover:bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center focus:outline-none focus:ring-2 focus:ring-bone/50"
                             >
                                 <img src={omSymbol} alt="" aria-hidden="true" width={80} height={80} decoding="async" className="h-14 short:h-10 md:h-20 short:md:h-12 w-auto mb-3 short:mb-2 md:mb-4 short:md:mb-2.5 opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500 drop-shadow-lg" />
                                 <h2 className="text-3xl short:text-2xl md:text-5xl short:md:text-3xl font-headers text-bone mb-2 short:mb-1.5 md:mb-4 short:md:mb-2 group-hover:scale-110 transition-transform duration-500 uppercase">{t('hero.yoga.title')}</h2>
@@ -197,10 +197,10 @@ const HomePage: React.FC = () => {
                             </Link>
                         </motion.div>
 
-                        <motion.div variants={heroItemVariants}>
+                        <motion.div variants={heroItemVariants} className="h-full">
                             <Link
                                 to="/terapias-y-masajes/"
-                                className="group cursor-pointer p-6 short:p-4 md:p-8 short:md:p-5 border-2 border-transparent hover:border-bone/50 rounded-xl transition-all duration-500 bg-black/20 hover:bg-black/40 backdrop-blur-sm flex flex-col items-center focus:outline-none focus:ring-2 focus:ring-bone/50"
+                                className="group cursor-pointer h-full p-6 short:p-4 md:p-8 short:md:p-5 border-2 border-transparent hover:border-bone/50 rounded-xl transition-all duration-500 bg-black/20 hover:bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center focus:outline-none focus:ring-2 focus:ring-bone/50"
                             >
                                 <img src={lotusFlower} alt="" aria-hidden="true" width={80} height={60} decoding="async" className="h-14 short:h-10 md:h-20 short:md:h-12 w-auto mb-3 short:mb-2 md:mb-4 short:md:mb-2.5 opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500 drop-shadow-lg" />
                                 <h2 className="text-3xl short:text-2xl md:text-5xl short:md:text-3xl font-headers text-bone mb-2 short:mb-1.5 md:mb-4 short:md:mb-2 group-hover:scale-110 transition-transform duration-500 uppercase">{t('hero.therapies.title')}</h2>
