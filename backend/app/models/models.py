@@ -163,7 +163,8 @@ class MassageType(Base):
     duration_min = Column(Integer, nullable=True)
     image_url = Column(String, nullable=True)
     is_active = Column(Boolean, index=True, default=True)
-    price = Column(String, nullable=True) 
+    price = Column(String, nullable=True)
+    price_period = Column(String, nullable=True)  # session|class|week|month|quarter|year
     # RAG sync fields
     vector_id = Column(String, nullable=True)
     vectorized_at = Column(DateTime(timezone=True), nullable=True)
@@ -180,7 +181,8 @@ class TherapyType(Base):
     benefits = Column(Text, nullable=True) # Benefits list/text
     translations = Column(JSONB, nullable=True)
     duration_min = Column(Integer, nullable=True)
-    price = Column(String, nullable=True) 
+    price = Column(String, nullable=True)
+    price_period = Column(String, nullable=True)  # session|class|week|month|quarter|year
     image_url = Column(String, nullable=True)
     is_active = Column(Boolean, index=True, default=True)
     # RAG sync fields
@@ -213,8 +215,9 @@ class Activity(Base):
     type = Column(String, index=True, nullable=False) # 'curso', 'taller', 'evento', 'retiro'
     start_date = Column(DateTime(timezone=True), index=True, nullable=True)
     end_date = Column(DateTime(timezone=True), nullable=True)
-    location = Column(String, nullable=True) 
-    price = Column(String, nullable=True) 
+    location = Column(String, nullable=True)
+    price = Column(String, nullable=True)
+    price_period = Column(String, nullable=True)  # session|class|week|month|quarter|year
     image_url = Column(String, nullable=True)
     activity_data = Column(JSONB, nullable=True)
     slug = Column(String, unique=True, index=True)

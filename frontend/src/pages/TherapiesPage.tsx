@@ -12,6 +12,7 @@ import FadeInSection from '../components/ui/FadeInSection';
 import { API_BASE_URL } from '../config';
 import { getTranslated } from '../utils/translate';
 import { getImageUrl } from '../utils/imageUtils';
+import { formatPriceWithPeriod } from '../utils/priceUtils';
 import PageSEO from '../components/providers/PageSEO';
 import BlogSection from '../components/sections/BlogSection';
 
@@ -22,6 +23,7 @@ interface Treatment {
     description: string;
     duration_min: number;
     price?: string;
+    price_period?: string | null;
     image_url: string | null;
     translations?: any;
 }
@@ -271,7 +273,7 @@ const TherapiesPage: React.FC = () => {
                                         <div className="mb-6">
                                             <h4 className="text-lg font-bold text-forest uppercase tracking-wide mb-2">{t('therapies.modal.price', 'Precio')}</h4>
                                             <p className="text-2xl font-sans text-matcha font-bold">
-                                                {selectedTreatment.price}
+                                                {formatPriceWithPeriod(selectedTreatment.price, selectedTreatment.price_period, t)}
                                             </p>
                                         </div>
                                     )}

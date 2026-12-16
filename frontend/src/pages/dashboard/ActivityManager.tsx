@@ -8,6 +8,7 @@ import PageLoader from '../../components/ui/PageLoader';
 import CropModal from '../../components/ui/modals/CropModal';
 import ConfirmModal from '../../components/ui/modals/ConfirmModal';
 import { activityPublicPath } from '../../utils/activityPaths';
+import { PRICE_PERIOD_OPTIONS } from '../../utils/priceUtils';
 
 interface Activity {
     id: number;
@@ -18,6 +19,7 @@ interface Activity {
     end_date: string | null;
     location: string | null;
     price: string | null;
+    price_period: string | null;
     image_url: string | null;
     is_active: boolean;
     created_at: string;
@@ -288,6 +290,7 @@ export default function ActivityManager() {
     const [endDate, setEndDate] = useState('');
     const [location, setLocation] = useState('');
     const [price, setPrice] = useState('');
+    const [pricePeriod, setPricePeriod] = useState('');
     const [selectedFile, setSelectedFile] = useState<File | Blob | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -413,6 +416,7 @@ export default function ActivityManager() {
             }
             if (location) formData.append('location', location);
             if (price) formData.append('price', price);
+            formData.append('price_period', pricePeriod || '');
 
             let activityDataObj: any = {};
             if (['taller', 'evento', 'retiro'].includes(type)) activityDataObj = { has_reminder: hasReminder };
@@ -675,6 +679,7 @@ export default function ActivityManager() {
         setEndDate(item.end_date ? toDateTimeLocalValue(item.end_date) : '');
         setLocation(item.location || '');
         setPrice(item.price || '');
+        setPricePeriod(item.price_period || '');
         setPreviewUrl(item.image_url ? (item.image_url.startsWith('http') ? item.image_url : `${API_URL}${item.image_url}`) : null);
 
         const ad = item.activity_data || {};
@@ -703,6 +708,7 @@ export default function ActivityManager() {
         setEndDate('');
         setLocation('');
         setPrice('');
+        setPricePeriod('');
         setSelectedFile(null);
         setPreviewUrl(null);
         setImageSrc(null);
@@ -1015,15 +1021,32 @@ export default function ActivityManager() {
                                                             placeholder="Ej: Sala 1, Planta Baja"
                                                         />
                                                     </div>
-                                                    <div>
-                                                        <label className="block text-sm font-semibold text-gray-700 mb-1">Precio / Inversión</label>
-                                                        <input
-                                                            type="text"
-                                                            value={price}
-                                                            onChange={e => setPrice(e.target.value)}
-                                                            className="block w-full rounded-xl border-gray-200 bg-white p-3.5 shadow-sm focus:ring-4 focus:ring-primary-50/50 focus:border-primary-500 transition-all font-medium text-gray-900"
-                                                            placeholder="Ej: 50€ o Gratuito"
-                                                        />
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                        <div>
+                                                            <label className="block text-sm font-semibold text-gray-700 mb-1">Precio / Inversión</label>
+                                                            <input
+                                                                type="text"
+                                                                value={price}
+                                                                onChange={e => setPrice(e.target.value)}
+                                                                className="block w-full rounded-xl border-gray-200 bg-white p-3.5 shadow-sm focus:ring-4 focus:ring-primary-50/50 focus:border-primary-500 transition-all font-medium text-gray-900"
+                                                                placeholder="Ej: 50€ o Gratuito"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-sm font-semibold text-gray-700 mb-1">Periodo</label>
+                                                            <select
+                                                                value={pricePeriod}
+                                                                onChange={e => setPricePeriod(e.target.value)}
+                                                                className="block w-full rounded-xl border-gray-200 bg-white p-3.5 shadow-sm focus:ring-4 focus:ring-primary-50/50 focus:border-primary-500 transition-all font-medium text-gray-900"
+                                                            >
+                                                                <option value="">Sin periodo</option>
+                                                                {PRICE_PERIOD_OPTIONS.map((option) => (
+                                                                    <option key={option.value} value={option.value}>
+                                                                        {option.labelEs}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
                                                     </div>
                                                 </>
                                             )}

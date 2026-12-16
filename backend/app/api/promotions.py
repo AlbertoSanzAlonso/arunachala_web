@@ -9,6 +9,7 @@ from app.api.auth import get_current_user
 from app.core.translation_utils import auto_translate_background
 from app.core.webhooks import notify_n8n_content_change
 from app.core.image_utils import delete_file
+from app.core.price_utils import normalize_price_period
 from app.services.email import email_service
 import os
 
@@ -53,21 +54,6 @@ async def notify_subscribers_promotion_change(promotion_id: int, db_session_fact
         db.close()
 
 router = APIRouter(tags=["promotions"])
-
-PRICE_PERIODS = {"session", "class", "week", "month", "quarter", "year"}
-
-def _normalize_price_period(value: Optional[str]) -> Optional[str]:
-    if value is None:
-        return None
-    normalized = value.strip().lower()
-    if not normalized:
-        return None
-    if normalized not in PRICE_PERIODS:
-        raise HTTPException(
-            status_code=422,
-            detail=f"price_period must be one of: {', '.join(sorted(PRICE_PERIODS))}",
-        )
-    return normalized
 
 class PromotionBase(BaseModel):
     title: str
@@ -157,7 +143,7 @@ async def create_promotion(
     current_user = Depends(get_current_user)
 ):
     data = promotion.dict()
-    data["price_period"] = _normalize_price_period(data.get("price_period"))
+    data["price_period"] = normalize_price_period(data.get("price_period"))
     db_promotion = Promotion(**data)
     db.add(db_promotion)
     db.commit()
@@ -224,7 +210,7 @@ async def update_promotion(
 
     update_data = promotion_update.dict(exclude_unset=True)
     if "price_period" in update_data:
-        update_data["price_period"] = _normalize_price_period(update_data.get("price_period"))
+        update_data["price_period"] = normalize_price_period(update_data.get("price_period"))
     for key, value in update_data.items():
         setattr(db_promotion, key, value)
     

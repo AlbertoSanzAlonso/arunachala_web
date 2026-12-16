@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PlusIcon, PencilIcon, TrashIcon, PhotoIcon, EyeIcon } from '@heroicons/react/24/outline';
 import { API_BASE_URL } from '../../config';
+import { formatPriceWithPeriod, PRICE_PERIOD_OPTIONS } from '../../utils/priceUtils';
 import PageLoader from '../../components/ui/PageLoader';
 import CropModal from '../../components/ui/modals/CropModal';
 import 'react-quill/dist/quill.snow.css';
@@ -16,6 +17,7 @@ interface TreatmentType {
     benefits: string | null;
     duration_min: number | null;
     price: string | null;
+    price_period: string | null;
     image_url: string | null;
     is_active: boolean;
 }
@@ -50,6 +52,7 @@ export default function TreatmentsManager() {
     const [benefits, setBenefits] = useState('');
     const [durationMin, setDurationMin] = useState('');
     const [price, setPrice] = useState('');
+    const [pricePeriod, setPricePeriod] = useState('');
     const [isActive, setIsActive] = useState(true);
     const [selectedFile, setSelectedFile] = useState<File | Blob | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -150,6 +153,7 @@ export default function TreatmentsManager() {
                 const finalPrice = price.includes('€') ? price : `${price}€`;
                 formData.append('price', finalPrice);
             }
+            formData.append('price_period', pricePeriod || '');
             formData.append('is_active', String(isActive));
             // If editing and cleared, send empty? The backend expects int or None.
             // If we send nothing, and it's PUT, it might keep old value if DB logic checks for None.
@@ -239,6 +243,7 @@ export default function TreatmentsManager() {
         setDescription(item.description || '');
         setBenefits(item.benefits || '');
         setPrice(item.price || '');
+        setPricePeriod(item.price_period || '');
 
         // Handle duration
         if (item.duration_min !== null && item.duration_min !== undefined) {
@@ -262,6 +267,7 @@ export default function TreatmentsManager() {
         setBenefits('');
         setDurationMin('');
         setPrice('');
+        setPricePeriod('');
         setIsActive(true);
         setSelectedFile(null);
         setPreviewUrl(null);
@@ -375,7 +381,7 @@ export default function TreatmentsManager() {
                                     )}
                                     {item.price && (
                                         <div className="flex items-center gap-1.5 px-2 py-1 bg-primary-50 rounded-lg">
-                                            <span className="text-[11px] font-bold text-primary-700">{item.price.includes('€') ? item.price : `${item.price}€`}</span>
+                                            <span className="text-[11px] font-bold text-primary-700">{formatPriceWithPeriod(item.price, item.price_period)}</span>
                                         </div>
                                     )}
                                 </div>
@@ -486,19 +492,36 @@ export default function TreatmentsManager() {
                                     />
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Precio (Opcional)</label>
-                                    <div className="relative rounded-md shadow-sm mt-1">
-                                        <input
-                                            type="number"
-                                            value={price.replace('€', '').trim()}
-                                            onChange={(e) => setPrice(e.target.value)}
-                                            className="block w-full rounded-md border-gray-300 pr-12 focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-3 border"
-                                            placeholder="50"
-                                        />
-                                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                                            <span className="text-gray-500 sm:text-sm">€</span>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">Precio (Opcional)</label>
+                                        <div className="relative rounded-md shadow-sm mt-1">
+                                            <input
+                                                type="number"
+                                                value={price.replace('€', '').trim()}
+                                                onChange={(e) => setPrice(e.target.value)}
+                                                className="block w-full rounded-md border-gray-300 pr-12 focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-3 border"
+                                                placeholder="50"
+                                            />
+                                            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                                                <span className="text-gray-500 sm:text-sm">€</span>
+                                            </div>
                                         </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">Periodo</label>
+                                        <select
+                                            value={pricePeriod}
+                                            onChange={(e) => setPricePeriod(e.target.value)}
+                                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-3 border bg-white"
+                                        >
+                                            <option value="">Sin periodo</option>
+                                            {PRICE_PERIOD_OPTIONS.map((option) => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.labelEs}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
                                 </div>
 

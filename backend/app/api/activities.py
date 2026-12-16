@@ -11,6 +11,7 @@ from app.core.webhooks import notify_n8n_content_change
 from app.core.translation_utils import auto_translate_background
 from app.core.schedule_utils import check_global_overlap
 from app.core.datetime_utils import parse_form_datetime
+from app.core.price_utils import normalize_price_period
 import json
 from sqlalchemy import func
 from app.models.models import Gallery, DashboardActivity, Subscription
@@ -31,6 +32,7 @@ class ActivityResponse(BaseModel):
     end_date: Optional[datetime] = None
     location: Optional[str] = None
     price: Optional[str] = None
+    price_period: Optional[str] = None
     image_url: Optional[str] = None
     activity_data: Optional[dict] = None
     slug: Optional[str] = None
@@ -449,6 +451,7 @@ async def create_activity(
     end_date: str = Form(None),
     location: str = Form(None),
     price: str = Form(None),
+    price_period: str = Form(None),
     slug: str = Form(None),
     image: UploadFile = File(None),
     is_active: bool = Form(True),
@@ -494,6 +497,7 @@ async def create_activity(
         end_date=end_dt,
         location=location or "",
         price=price or "",
+        price_period=normalize_price_period(price_period),
         image_url=image_url,
         slug=final_slug,
         is_active=is_active,
@@ -599,6 +603,7 @@ async def update_activity(
     end_date: str = Form(None),
     location: str = Form(None),
     price: str = Form(None),
+    price_period: str = Form(None),
     slug: str = Form(None),
     is_active: bool = Form(None),
     is_finished_acknowledged: bool = Form(None),
@@ -668,6 +673,7 @@ async def update_activity(
             raise HTTPException(status_code=400, detail=f"Fecha de fin inválida: {exc}") from exc
     if location is not None: activity.location = location
     if price is not None: activity.price = price
+    if price_period is not None: activity.price_period = normalize_price_period(price_period)
     if slug is not None: activity.slug = slug
     if is_active is not None: activity.is_active = is_active
     if is_finished_acknowledged is not None: activity.is_finished_acknowledged = is_finished_acknowledged

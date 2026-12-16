@@ -8,6 +8,7 @@ from app.api.auth import get_current_user
 from app.core.image_utils import save_upload_file, delete_file
 from app.core.webhooks import notify_n8n_content_change
 from app.core.translation_utils import auto_translate_background
+from app.core.price_utils import normalize_price_period
 from app.core.database import get_db, SessionLocal
 from fastapi import BackgroundTasks
 import os
@@ -23,6 +24,7 @@ class TreatmentBase(BaseModel):
     benefits: Optional[str] = None
     duration_min: Optional[int] = None
     price: Optional[str] = None
+    price_period: Optional[str] = None
     image_url: Optional[str] = None
     is_active: bool = True
     translations: Optional[dict] = None
@@ -37,6 +39,7 @@ class TreatmentUpdate(BaseModel):
     benefits: Optional[str] = None
     duration_min: Optional[int] = None
     price: Optional[str] = None
+    price_period: Optional[str] = None
     image_url: Optional[str] = None
     is_active: Optional[bool] = None
     translations: Optional[dict] = None
@@ -69,6 +72,7 @@ async def create_massage(
     benefits: str = Form(None),
     duration_min: int = Form(None),
     price: str = Form(None),
+    price_period: str = Form(None),
     is_active: bool = Form(True),
     translations: str = Form(None),
     image: UploadFile = File(None),
@@ -97,6 +101,7 @@ async def create_massage(
         benefits=benefits or "",
         duration_min=duration_min,
         price=price,
+        price_period=normalize_price_period(price_period),
         is_active=is_active,
         image_url=image_url,
         translations=json.loads(translations) if translations else None
@@ -157,6 +162,7 @@ async def update_massage(
     benefits: str = Form(None),
     duration_min: int = Form(None),
     price: str = Form(None),
+    price_period: str = Form(None),
     is_active: bool = Form(None),
     translations: str = Form(None),
     image: UploadFile = File(None),
@@ -192,6 +198,7 @@ async def update_massage(
     if duration_min is not None: 
         db_massage.duration_min = None if duration_min == 0 else duration_min
     if price is not None: db_massage.price = price
+    if price_period is not None: db_massage.price_period = normalize_price_period(price_period)
     if is_active is not None: db_massage.is_active = is_active
     if translations is not None: db_massage.translations = json.loads(translations) if translations else None
     
@@ -285,6 +292,7 @@ async def create_therapy(
     benefits: str = Form(None),
     duration_min: int = Form(None),
     price: str = Form(None),
+    price_period: str = Form(None),
     is_active: bool = Form(True),
     translations: str = Form(None),
     image: UploadFile = File(None),
@@ -313,6 +321,7 @@ async def create_therapy(
         benefits=benefits or "",
         duration_min=duration_min,
         price=price,
+        price_period=normalize_price_period(price_period),
         is_active=is_active,
         image_url=image_url,
         translations=json.loads(translations) if translations else None
@@ -373,6 +382,7 @@ async def update_therapy(
     benefits: str = Form(None),
     duration_min: int = Form(None),
     price: str = Form(None),
+    price_period: str = Form(None),
     is_active: bool = Form(None),
     translations: str = Form(None),
     image: UploadFile = File(None),
@@ -407,6 +417,7 @@ async def update_therapy(
     if duration_min is not None: 
         db_therapy.duration_min = None if duration_min == 0 else duration_min
     if price is not None: db_therapy.price = price
+    if price_period is not None: db_therapy.price_period = normalize_price_period(price_period)
     if is_active is not None: db_therapy.is_active = is_active
     if translations is not None: db_therapy.translations = json.loads(translations) if translations else None
     

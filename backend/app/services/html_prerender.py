@@ -363,7 +363,7 @@ def _treatment_blocks(items, heading: str) -> str:
         if item.duration_min:
             meta.append(f"{item.duration_min} min")
         if item.price:
-            meta.append(_escape(item.price))
+            meta.append(_escape(_format_price_with_period(item.price, getattr(item, "price_period", None))))
         meta_html = f"<p>{' · '.join(meta)}</p>" if meta else ""
         benefits_html = f"<h3>Beneficios</h3><div>{benefits}</div>" if benefits else ""
         blocks.append(

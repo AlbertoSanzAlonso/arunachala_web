@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getTranslated } from 'utils/translate';
 import { getImageUrl } from 'utils/imageUtils';
 import { activityPublicPath } from 'utils/activityPaths';
+import { formatPriceWithPeriod } from 'utils/priceUtils';
 
 interface Activity {
     id: number;
@@ -15,6 +16,7 @@ interface Activity {
     start_date: string | null;
     location: string | null;
     price: string | null;
+    price_period?: string | null;
     image_url: string | null;
 }
 
@@ -102,7 +104,11 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity, index, onClick })
                     {(activity.price || activity.type !== 'sugerencia') && (
                         <div className="flex items-center gap-2 text-matcha font-bold">
                             <span className="opacity-50">💰</span>
-                            <span>{activity.price || t('activities.consult_price')}</span>
+                            <span>
+                                {activity.price
+                                    ? formatPriceWithPeriod(activity.price, activity.price_period, t)
+                                    : t('activities.consult_price')}
+                            </span>
                         </div>
                     )}
                 </div>

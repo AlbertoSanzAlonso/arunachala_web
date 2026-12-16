@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { getTranslated } from 'utils/translate';
 import { getImageUrl } from 'utils/imageUtils';
+import { formatPriceWithPeriod } from 'utils/priceUtils';
 import ShareButton from 'components/ui/ShareButton';
 import DynamicPoll from 'components/sections/DynamicPoll';
 import { activityPublicPath } from 'utils/activityPaths';
@@ -18,6 +19,7 @@ interface Activity {
     end_date: string | null;
     location: string | null;
     price: string | null;
+    price_period?: string | null;
     image_url: string | null;
     activity_data?: any;
     user_comments?: {
@@ -196,7 +198,11 @@ const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                                             <div className="w-10 h-10 flex items-center justify-center bg-white rounded-full shadow-sm text-xl text-matcha/50">💰</div>
                                             <div>
                                                 <p className="text-[10px] font-bold text-forest/40 uppercase tracking-widest">{t('activities.labels.price')}</p>
-                                                <p className="text-matcha font-bold text-2xl">{activity.price || t('activities.consult_price')}</p>
+                                                <p className="text-matcha font-bold text-2xl">
+                                                    {activity.price
+                                                        ? formatPriceWithPeriod(activity.price, activity.price_period, t)
+                                                        : t('activities.consult_price')}
+                                                </p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-4">

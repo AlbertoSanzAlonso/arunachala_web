@@ -12,6 +12,7 @@ import BackButton from '../components/ui/BackButton';
 import { API_BASE_URL } from '../config';
 import { getTranslated } from '../utils/translate';
 import { getImageUrl } from '../utils/imageUtils';
+import { formatPriceWithPeriod } from '../utils/priceUtils';
 
 interface Treatment {
     id: number;
@@ -21,6 +22,7 @@ interface Treatment {
     benefits: string;
     duration_min: number;
     price: string;
+    price_period?: string | null;
     image_url: string | null;
     translations?: any;
 }
@@ -324,7 +326,7 @@ const AllTherapiesPage: React.FC = () => {
                                         <div className="mb-6">
                                             <h4 className="text-lg font-bold text-forest tracking-wide mb-2">{t('therapies.modal.price')}</h4>
                                             <p className="text-2xl font-headers text-matcha font-bold">
-                                                {selectedTreatment.price}
+                                                {formatPriceWithPeriod(selectedTreatment.price, selectedTreatment.price_period, t)}
                                             </p>
                                         </div>
                                     )}
