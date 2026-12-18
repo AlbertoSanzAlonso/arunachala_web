@@ -120,13 +120,13 @@ const TarifasPage: React.FC = () => {
                                         </div>
 
                                         <div className="min-w-0 flex-grow text-left">
-                                            <h3 className="text-base sm:text-lg font-headers text-forest leading-snug">{title}</h3>
+                                            <h3 className="text-lg sm:text-xl font-headers text-forest leading-snug">{title}</h3>
                                             {description && (
-                                                <p className="text-sm text-bark/55 font-light italic leading-snug line-clamp-2 mt-0.5">{description}</p>
+                                                <p className="text-sm sm:text-base text-bark/55 font-light italic leading-snug line-clamp-2 mt-0.5">{description}</p>
                                             )}
                                         </div>
 
-                                        <span className="shrink-0 text-lg sm:text-xl font-headers text-forest font-bold tracking-tight whitespace-nowrap">
+                                        <span className="shrink-0 text-xl sm:text-2xl font-headers text-forest font-bold tracking-tight whitespace-nowrap">
                                             {formatPriceWithPeriod(tarifa.price, tarifa.price_period, t)}
                                         </span>
                                     </motion.div>

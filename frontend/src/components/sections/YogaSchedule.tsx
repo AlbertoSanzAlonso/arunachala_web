@@ -302,18 +302,18 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
                                             <img src={tarifa.image_url} alt={tarifa.title} className="w-10 h-10 rounded-lg object-cover shrink-0" />
                                         )}
                                         <div className="min-w-0 flex-grow">
-                                            <h4 className="text-base font-headers text-forest leading-snug">{getTranslated(tarifa, 'title', i18n.language) || tarifa.title}</h4>
+                                            <h4 className="text-lg font-headers text-forest leading-snug">{getTranslated(tarifa, 'title', i18n.language) || tarifa.title}</h4>
                                             {tarifa.description && (
-                                                <p className="text-bark/60 text-xs leading-snug line-clamp-2 mt-0.5">{getTranslated(tarifa, 'description', i18n.language) || tarifa.description}</p>
+                                                <p className="text-bark/60 text-sm leading-snug line-clamp-2 mt-0.5">{getTranslated(tarifa, 'description', i18n.language) || tarifa.description}</p>
                                             )}
                                             {tarifa.discount_percentage && (
-                                                <span className="mt-1 inline-block px-2 py-0.5 bg-matcha text-white text-[10px] font-bold rounded-full">
+                                                <span className="mt-1 inline-block px-2 py-0.5 bg-matcha text-white text-xs font-bold rounded-full">
                                                     -{tarifa.discount_percentage}% {t('yoga.sections.discount', 'descuento')}
                                                 </span>
                                             )}
                                         </div>
                                         {tarifa.price && (
-                                            <span className="shrink-0 text-sm font-black text-matcha bg-matcha/10 px-2.5 py-1 rounded-md whitespace-nowrap">
+                                            <span className="shrink-0 text-base font-black text-matcha bg-matcha/10 px-2.5 py-1 rounded-md whitespace-nowrap">
                                                 {formatPriceWithPeriod(tarifa.price, tarifa.price_period, t)}
                                             </span>
                                         )}
