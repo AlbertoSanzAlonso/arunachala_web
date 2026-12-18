@@ -165,7 +165,7 @@ const Header: React.FC = () => {
                 <Link
                     to="/"
                     onClick={handleNavLinkClick('/')}
-                    className={`cursor-pointer flex-shrink-0 flex items-center justify-center h-12 w-12 short:h-9 short:w-9 md:h-16 md:w-16 short:md:h-11 short:md:w-11 lg:h-[70px] lg:w-[70px] short:lg:h-12 short:lg:w-12 rounded-full border border-[#F5F5DC] overflow-hidden shadow-sm ${isChristmas
+                    className={`cursor-pointer flex-shrink-0 flex items-center justify-center h-12 w-12 short:h-9 short:w-9 md:h-16 md:w-16 short:md:h-11 short:md:w-11 lg:h-[70px] lg:w-[70px] short:lg:h-12 short:lg:w-12 rounded-full border border-[#F5F5DC] overflow-hidden shadow-sm transition-transform duration-300 hover:scale-110 ${isChristmas
                         ? 'bg-[#F5F5DC] p-1 md:p-1 short:p-0.5'
                         : 'bg-[#F5F5DC] p-1.5 md:p-1.5 short:p-1'
                         }`}
@@ -173,7 +173,7 @@ const Header: React.FC = () => {
                     <img
                         src={isChristmas ? christmasLogo : (logoUrl || logo)}
                         alt="Arunachala Yoga y Terapias - Logo"
-                        className={`w-full h-full object-contain transition-transform duration-300 hover:scale-110 ${isChristmas ? 'mix-blend-multiply' : ''}`}
+                        className={`w-full h-full object-contain ${isChristmas ? 'mix-blend-multiply' : ''}`}
                         onError={(e) => {
                             if (isChristmas) {
                                 e.currentTarget.src = logoUrl || logo;
