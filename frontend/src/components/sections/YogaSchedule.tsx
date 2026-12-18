@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import omSymbol from 'assets/images/om_symbol.webp';
 import { API_BASE_URL } from 'config';
 import { getTranslated } from 'utils/translate';
@@ -18,6 +18,7 @@ interface YogaScheduleProps {
 
 const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hideTitle }) => {
     const { t, i18n } = useTranslation();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const [rawItems, setRawItems] = useState<any[]>([]);
     const [weekendActivities, setWeekendActivities] = useState<any[]>([]);
@@ -51,10 +52,26 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
         }
     }, []);
 
-    const handleOpenTarifas = () => {
+    const handleOpenTarifas = useCallback(() => {
         setShowTarifasModal(true);
         if (tarifas.length === 0) fetchTarifas();
-    };
+    }, [tarifas.length, fetchTarifas]);
+
+    const handleCloseTarifas = useCallback(() => {
+        setShowTarifasModal(false);
+        if (searchParams.has('tarifas')) {
+            const next = new URLSearchParams(searchParams);
+            next.delete('tarifas');
+            setSearchParams(next, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
+
+    // Abrir modal desde dashboard: /clases-de-yoga?tarifas=1
+    useEffect(() => {
+        if (onlyWeekend) return;
+        if (searchParams.get('tarifas') !== '1') return;
+        handleOpenTarifas();
+    }, [onlyWeekend, searchParams, handleOpenTarifas]);
 
     useEffect(() => {
         if (!showTarifasModal) return;
@@ -255,54 +272,51 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
             {showTarifasModal && createPortal(
                 <div
                     className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-                    onClick={() => setShowTarifasModal(false)}
+                    onClick={handleCloseTarifas}
                 >
                     <div
                         className="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto custom-scrollbar"
                         onClick={e => e.stopPropagation()}
                     >
-                        <div className="sticky top-0 bg-white/90 backdrop-blur-sm px-8 py-5 border-b border-forest/10 flex items-center justify-between rounded-t-3xl z-10">
-                            <h3 className="text-2xl font-headers text-forest uppercase tracking-widest">{t('yoga.sections.rates', 'Tarifas')}</h3>
+                        <div className="sticky top-0 bg-white/90 backdrop-blur-sm px-5 py-3.5 border-b border-forest/10 flex items-center justify-between rounded-t-3xl z-10">
+                            <h3 className="text-xl font-headers text-forest uppercase tracking-widest">{t('yoga.sections.rates', 'Tarifas')}</h3>
                             <button
-                                onClick={() => setShowTarifasModal(false)}
+                                onClick={handleCloseTarifas}
                                 className="p-2 rounded-full hover:bg-forest/10 text-forest transition-colors"
                                 aria-label="Cerrar"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                             </button>
                         </div>
-                        <div className="p-8 space-y-6">
+                        <div className="p-4 sm:p-5 space-y-2.5">
                             {loadingTarifas ? (
-                                <div className="flex justify-center py-12">
+                                <div className="flex justify-center py-8">
                                     <div className="w-8 h-8 border-4 border-forest/20 border-t-forest rounded-full animate-spin" />
                                 </div>
                             ) : tarifas.length === 0 ? (
-                                <p className="text-center text-bark/50 italic py-10">{t('yoga.sections.no_rates_yet', 'No hay tarifas publicadas todavía.')}</p>
+                                <p className="text-center text-bark/50 italic py-8">{t('yoga.sections.no_rates_yet', 'No hay tarifas publicadas todavía.')}</p>
                             ) : (
                                 tarifas.map(tarifa => (
-                                    <div key={tarifa.id} className="rounded-2xl border border-forest/10 overflow-hidden">
+                                    <div key={tarifa.id} className="rounded-xl border border-forest/10 px-3.5 py-3 flex items-center gap-3">
                                         {tarifa.image_url && (
-                                            <img src={tarifa.image_url} alt={tarifa.title} className="w-full h-40 object-cover" />
+                                            <img src={tarifa.image_url} alt={tarifa.title} className="w-10 h-10 rounded-lg object-cover shrink-0" />
                                         )}
-                                        <div className="p-6">
-                                            <h4 className="text-xl font-headers text-forest mb-2">{getTranslated(tarifa, 'title', i18n.language) || tarifa.title}</h4>
+                                        <div className="min-w-0 flex-grow">
+                                            <h4 className="text-base font-headers text-forest leading-snug">{getTranslated(tarifa, 'title', i18n.language) || tarifa.title}</h4>
                                             {tarifa.description && (
-                                                <p className="text-bark/70 text-sm leading-relaxed">{getTranslated(tarifa, 'description', i18n.language) || tarifa.description}</p>
-                                            )}
-                                            {tarifa.price && (
-                                                <div className="mt-4 pt-4 border-t border-forest/5 flex items-center justify-between">
-                                                    <span className="text-sm font-bold text-forest uppercase tracking-widest">{t('yoga.sections.price', 'Precio')}</span>
-                                                    <span className="text-xl font-black text-matcha bg-matcha/10 px-3 py-1 rounded-lg">
-                                                        {formatPriceWithPeriod(tarifa.price, tarifa.price_period, t)}
-                                                    </span>
-                                                </div>
+                                                <p className="text-bark/60 text-xs leading-snug line-clamp-2 mt-0.5">{getTranslated(tarifa, 'description', i18n.language) || tarifa.description}</p>
                                             )}
                                             {tarifa.discount_percentage && (
-                                                <span className="mt-3 inline-block px-3 py-1 bg-matcha text-white text-xs font-bold rounded-full">
+                                                <span className="mt-1 inline-block px-2 py-0.5 bg-matcha text-white text-[10px] font-bold rounded-full">
                                                     -{tarifa.discount_percentage}% {t('yoga.sections.discount', 'descuento')}
                                                 </span>
                                             )}
                                         </div>
+                                        {tarifa.price && (
+                                            <span className="shrink-0 text-sm font-black text-matcha bg-matcha/10 px-2.5 py-1 rounded-md whitespace-nowrap">
+                                                {formatPriceWithPeriod(tarifa.price, tarifa.price_period, t)}
+                                            </span>
+                                        )}
                                     </div>
                                 ))
                             )}

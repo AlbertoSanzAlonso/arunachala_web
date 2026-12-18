@@ -111,8 +111,8 @@ export default function PromotionManager() {
         const token = sessionStorage.getItem('access_token');
 
         try {
-            // If we have a file, upload it first to get the URL
-            let finalImageUrl = editingItem?.image_url || null;
+            // Nueva imagen subida, imagen existente, o null si el usuario la eliminó
+            let finalImageUrl: string | null = null;
             if (selectedFile) {
                 const formData = new FormData();
                 if (selectedFile instanceof Blob && !(selectedFile instanceof File)) {
@@ -130,6 +130,8 @@ export default function PromotionManager() {
                     const uploadData = await uploadRes.json();
                     finalImageUrl = uploadData.url;
                 }
+            } else if (previewUrl) {
+                finalImageUrl = editingItem?.image_url || null;
             }
 
             const promoData = {
@@ -317,7 +319,7 @@ export default function PromotionManager() {
                                 <button onClick={() => handleEdit(item)} className="flex-1 py-3 text-sm font-bold text-gray-600 hover:bg-white flex items-center justify-center gap-2 transition-colors"><PencilIcon className="h-4 w-4" /> Editar</button>
                                 <button onClick={() => { setItemToDelete(item.id); setShowDeleteConfirm(true); }} className="flex-1 py-3 text-sm font-bold text-red-500 hover:bg-red-50 flex items-center justify-center gap-2 transition-colors"><TrashIcon className="h-4 w-4" /> Eliminar</button>
                                 <a
-                                    href="/promociones"
+                                    href={item.is_tarifa ? '/clases-de-yoga?tarifas=1' : '/promociones'}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="flex-1 py-3 text-sm font-bold text-blue-500 hover:bg-blue-50 flex items-center justify-center gap-2 transition-colors"
@@ -427,9 +429,9 @@ export default function PromotionManager() {
                             </div>
                             <div>
                                 <label className="block text-sm font-bold text-gray-700 mb-2 text-center">Imagen Promocional</label>
-                                <div className="border-2 border-dashed border-gray-200 rounded-3xl p-8 hover:border-indigo-300 transition-colors group relative overflow-hidden flex flex-col items-center">
+                                <div className="border-2 border-dashed border-gray-200 rounded-3xl p-8 hover:border-indigo-300 transition-colors group relative flex flex-col items-center">
                                     {previewUrl ? (
-                                        <div className="relative w-full">
+                                        <div className="relative w-full z-10">
                                             <img
                                                 src={previewUrl}
                                                 alt="Preview"
@@ -442,15 +444,27 @@ export default function PromotionManager() {
                                                 }}
                                                 title="Haz clic para volver a recortar esta imagen"
                                             />
-                                            <button type="button" onClick={() => { setPreviewUrl(null); setSelectedFile(null); }} className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full shadow-lg hover:bg-red-600"><TrashIcon className="h-4 w-4" /></button>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    setPreviewUrl(null);
+                                                    setSelectedFile(null);
+                                                }}
+                                                className="absolute -top-2 -right-2 z-20 bg-red-500 text-white p-1 rounded-full shadow-lg hover:bg-red-600"
+                                                aria-label="Eliminar imagen"
+                                            >
+                                                <TrashIcon className="h-4 w-4" />
+                                            </button>
                                         </div>
                                     ) : (
-                                        <>
+                                        <div className="relative w-full flex flex-col items-center">
                                             <PhotoIcon className="h-12 w-12 text-gray-300 group-hover:text-indigo-300 transition-colors mb-2" />
                                             <p className="text-sm text-gray-500">Haz clic para subir o arrastra una imagen</p>
-                                        </>
+                                            <input type="file" accept="image/*" onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer" />
+                                        </div>
                                     )}
-                                    <input type="file" accept="image/*" onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer" />
                                 </div>
                             </div>
                             <div className="pt-2 flex gap-3">
