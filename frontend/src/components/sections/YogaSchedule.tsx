@@ -46,7 +46,13 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
         setLoadingTarifas(true);
         try {
             const res = await fetch(`${API_BASE_URL}/api/promotions/tarifas`);
-            if (res.ok) setTarifas(await res.json());
+            if (res.ok) {
+                const data = await res.json();
+                const sorted = Array.isArray(data)
+                    ? [...data].sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0) || a.id - b.id)
+                    : [];
+                setTarifas(sorted);
+            }
         } catch { /* silent */ } finally {
             setLoadingTarifas(false);
         }
@@ -54,8 +60,8 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
 
     const handleOpenTarifas = useCallback(() => {
         setShowTarifasModal(true);
-        if (tarifas.length === 0) fetchTarifas();
-    }, [tarifas.length, fetchTarifas]);
+        fetchTarifas();
+    }, [fetchTarifas]);
 
     const handleCloseTarifas = useCallback(() => {
         setShowTarifasModal(false);
@@ -289,7 +295,7 @@ const YogaSchedule: React.FC<YogaScheduleProps> = ({ onlyWeekly, onlyWeekend, hi
                             </button>
                         </div>
                         <div className="p-4 sm:p-5 space-y-2.5">
-                            {loadingTarifas ? (
+                            {loadingTarifas && tarifas.length === 0 ? (
                                 <div className="flex justify-center py-8">
                                     <div className="w-8 h-8 border-4 border-forest/20 border-t-forest rounded-full animate-spin" />
                                 </div>

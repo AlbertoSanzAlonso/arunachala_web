@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel
@@ -67,6 +68,7 @@ class PromotionBase(BaseModel):
     end_date: Optional[datetime] = None
     is_active: bool = True
     is_tarifa: bool = False
+    display_order: Optional[int] = None
     translations: Optional[dict] = None
 
 class PromotionCreate(PromotionBase):
@@ -84,7 +86,12 @@ class PromotionUpdate(BaseModel):
     end_date: Optional[datetime] = None
     is_active: Optional[bool] = None
     is_tarifa: Optional[bool] = None
+    display_order: Optional[int] = None
     translations: Optional[dict] = None
+
+class PromotionReorderItem(BaseModel):
+    id: int
+    display_order: int
 
 class PromotionResponse(PromotionBase):
     id: int
@@ -114,6 +121,9 @@ def get_tarifas(db: Session = Depends(get_db)):
         Promotion.is_tarifa == True,
         (Promotion.start_date == None) | (Promotion.start_date <= now),
         (Promotion.end_date == None) | (Promotion.end_date >= now)
+    ).order_by(
+        func.coalesce(Promotion.display_order, 0).asc(),
+        Promotion.id.asc()
     ).all()
 
 @router.get("/all", response_model=List[PromotionResponse])
@@ -122,7 +132,25 @@ def get_all_promotions(
     current_user = Depends(get_current_user)
 ):
     """Admin endpoint to get all promotions including inactive ones"""
-    return db.query(Promotion).all()
+    return db.query(Promotion).order_by(
+        func.coalesce(Promotion.display_order, 0).asc(),
+        Promotion.id.asc()
+    ).all()
+
+@router.post("/reorder")
+def reorder_promotions(
+    items: List[PromotionReorderItem],
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """Admin endpoint to update display order of tarifas"""
+    for item in items:
+        db.query(Promotion).filter(Promotion.id == item.id).update(
+            {"display_order": item.display_order},
+            synchronize_session=False
+        )
+    db.commit()
+    return {"message": "Order updated successfully"}
 
 @router.get("/{promotion_id}", response_model=PromotionResponse)
 def get_promotion(
@@ -144,6 +172,17 @@ async def create_promotion(
 ):
     data = promotion.dict()
     data["price_period"] = normalize_price_period(data.get("price_period"))
+    if data.get("display_order") is None:
+        if data.get("is_tarifa"):
+            max_order = db.query(func.max(Promotion.display_order)).filter(
+                Promotion.is_tarifa == True
+            ).scalar()
+            count_tarifas = db.query(func.count(Promotion.id)).filter(
+                Promotion.is_tarifa == True
+            ).scalar() or 0
+            data["display_order"] = 0 if count_tarifas == 0 else (max_order or 0) + 1
+        else:
+            data["display_order"] = 0
     db_promotion = Promotion(**data)
     db.add(db_promotion)
     db.commit()

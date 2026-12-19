@@ -1,6 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { PlusIcon, PencilIcon, TrashIcon, PhotoIcon, TicketIcon, EyeIcon } from '@heroicons/react/24/outline';
+import { Reorder } from 'framer-motion';
+import {
+    PlusIcon,
+    PencilIcon,
+    TrashIcon,
+    PhotoIcon,
+    TicketIcon,
+    EyeIcon,
+    ArrowsUpDownIcon,
+    ChevronUpIcon,
+    ChevronDownIcon,
+    Bars3Icon
+} from '@heroicons/react/24/outline';
 import { API_BASE_URL } from '../../config';
 import { getImageUrl } from '../../utils/imageUtils';
 import { formatPriceWithPeriod, PRICE_PERIOD_OPTIONS } from '../../utils/priceUtils';
@@ -20,6 +32,7 @@ interface Promotion {
     end_date: string | null;
     is_active: boolean;
     is_tarifa: boolean;
+    display_order?: number | null;
     translations: any | null;
 }
 
@@ -50,6 +63,25 @@ export default function PromotionManager() {
     const [isCropModalOpen, setIsCropModalOpen] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [itemToDelete, setItemToDelete] = useState<number | null>(null);
+
+    // Ordering States (Tarifas)
+    const [isReorderMode, setIsReorderMode] = useState(false);
+    const [reorderDraft, setReorderDraft] = useState<Promotion[]>([]);
+    const [hasOrderChanges, setHasOrderChanges] = useState(false);
+    const [isSavingOrder, setIsSavingOrder] = useState(false);
+
+    const tarifaItems = useMemo(
+        () =>
+            items
+                .filter(item => item.is_tarifa)
+                .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0) || a.id - b.id),
+        [items]
+    );
+
+    const promoItems = useMemo(
+        () => items.filter(item => !item.is_tarifa),
+        [items]
+    );
 
     useEffect(() => {
         fetchItems();
@@ -216,6 +248,96 @@ export default function PromotionManager() {
         }
     };
 
+    const persistTarifaOrder = async (orderedTarifas: Promotion[]) => {
+        const payload = orderedTarifas.map((item, index) => ({
+            id: item.id,
+            display_order: index
+        }));
+        const orderMap = new Map(payload.map(p => [p.id, p.display_order]));
+        setItems(prev =>
+            prev.map(item =>
+                orderMap.has(item.id)
+                    ? { ...item, display_order: orderMap.get(item.id)! }
+                    : item
+            )
+        );
+
+        const token = sessionStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/api/promotions/reorder`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            throw new Error('Error al guardar el orden de tarifas');
+        }
+    };
+
+    const handleQuickMoveTarifa = async (fromIndex: number, toIndex: number) => {
+        if (toIndex < 0 || toIndex >= tarifaItems.length || fromIndex === toIndex || isSavingOrder) {
+            return;
+        }
+        const updated = [...tarifaItems];
+        const [moved] = updated.splice(fromIndex, 1);
+        updated.splice(toIndex, 0, moved);
+
+        setIsSavingOrder(true);
+        try {
+            await persistTarifaOrder(updated);
+        } catch (error) {
+            console.error('Error reordering tarifas:', error);
+            alert('No se pudo actualizar el orden de las tarifas');
+            await fetchItems();
+        } finally {
+            setIsSavingOrder(false);
+        }
+    };
+
+    const handleEnterReorderMode = () => {
+        setReorderDraft(tarifaItems);
+        setHasOrderChanges(false);
+        setIsReorderMode(true);
+    };
+
+    const handleCancelReorderMode = () => {
+        setIsReorderMode(false);
+        setReorderDraft([]);
+        setHasOrderChanges(false);
+    };
+
+    const handleDraftReorder = (newOrder: Promotion[]) => {
+        setReorderDraft(newOrder);
+        setHasOrderChanges(true);
+    };
+
+    const handleDraftMove = (fromIndex: number, toIndex: number) => {
+        if (toIndex < 0 || toIndex >= reorderDraft.length || fromIndex === toIndex) return;
+        const updated = [...reorderDraft];
+        const [moved] = updated.splice(fromIndex, 1);
+        updated.splice(toIndex, 0, moved);
+        setReorderDraft(updated);
+        setHasOrderChanges(true);
+    };
+
+    const handleSaveReorderMode = async () => {
+        setIsSavingOrder(true);
+        try {
+            await persistTarifaOrder(reorderDraft);
+            setIsReorderMode(false);
+            setHasOrderChanges(false);
+        } catch (error) {
+            console.error('Error saving tarifa order:', error);
+            alert('No se pudo guardar el orden de las tarifas');
+            await fetchItems();
+        } finally {
+            setIsSavingOrder(false);
+        }
+    };
+
     const handleCloseModal = () => {
         setShowModal(false);
         setEditingItem(null);
@@ -254,28 +376,72 @@ export default function PromotionManager() {
                     <h1 className="text-2xl font-bold text-gray-900">Tarifas y Promociones</h1>
                     <p className="text-sm text-gray-500">Gestiona las tarifas de actividades y las promociones y ofertas de la web.</p>
                 </div>
-                <button
-                    onClick={() => {
-                        setIsTarifa(activeTab === 'tarifas');
-                        setShowModal(true);
-                    }}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-500 transition-all shrink-0"
-                >
-                    <PlusIcon className="h-5 w-5" />
-                    {activeTab === 'tarifas' ? 'Nueva Tarifa' : 'Nueva Promoción'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {activeTab === 'tarifas' && isReorderMode ? (
+                        <>
+                            <button
+                                type="button"
+                                onClick={handleCancelReorderMode}
+                                disabled={isSavingOrder}
+                                className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-gray-700 border border-gray-200 shadow-sm hover:bg-gray-50 transition-all"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleSaveReorderMode}
+                                disabled={!hasOrderChanges || isSavingOrder}
+                                className={`inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-bold shadow-lg transition-all ${
+                                    hasOrderChanges && !isSavingOrder
+                                        ? 'bg-green-600 text-white hover:bg-green-500'
+                                        : 'bg-gray-200 text-gray-500 cursor-not-allowed shadow-none'
+                                }`}
+                            >
+                                {isSavingOrder ? 'Guardando...' : 'Guardar orden'}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            {activeTab === 'tarifas' && tarifaItems.length > 1 && (
+                                <button
+                                    type="button"
+                                    onClick={handleEnterReorderMode}
+                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-gray-700 border border-gray-200 shadow-sm hover:bg-gray-50 transition-all"
+                                >
+                                    <ArrowsUpDownIcon className="h-5 w-5 text-gray-500" />
+                                    Ordenar tarifas
+                                </button>
+                            )}
+                            <button
+                                onClick={() => {
+                                    setIsTarifa(activeTab === 'tarifas');
+                                    setShowModal(true);
+                                }}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-500 transition-all"
+                            >
+                                <PlusIcon className="h-5 w-5" />
+                                {activeTab === 'tarifas' ? 'Nueva Tarifa' : 'Nueva Promoción'}
+                            </button>
+                        </>
+                    )}
+                </div>
             </div>
 
             {/* Tabs */}
             <div className="flex space-x-2 border-b border-gray-200">
                 <button
-                    onClick={() => setActiveTab('tarifas')}
+                    onClick={() => {
+                        setActiveTab('tarifas');
+                    }}
                     className={`py-3 px-6 text-sm font-bold border-b-2 transition-colors ${activeTab === 'tarifas' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                 >
                     Tarifas
                 </button>
                 <button
-                    onClick={() => setActiveTab('promociones')}
+                    onClick={() => {
+                        setActiveTab('promociones');
+                        handleCancelReorderMode();
+                    }}
                     className={`py-3 px-6 text-sm font-bold border-b-2 transition-colors ${activeTab === 'promociones' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                 >
                     Promociones
@@ -284,15 +450,138 @@ export default function PromotionManager() {
 
             {isLoading ? (
                 <div className="flex justify-center py-20"><div className="w-10 h-10 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin"></div></div>
+            ) : activeTab === 'tarifas' && isReorderMode ? (
+                <div className="max-w-3xl mx-auto space-y-4">
+                    <div className="rounded-2xl bg-indigo-50/70 border border-indigo-100 px-4 py-3 text-sm text-indigo-900 flex items-center gap-2">
+                        <ArrowsUpDownIcon className="h-5 w-5 text-indigo-600 shrink-0" />
+                        <span>Arrastra las tarifas o usa las flechas para elegir el orden en que aparecerán en la modal de tarifas de Yoga. Pulsa <strong>Guardar orden</strong> al terminar.</span>
+                    </div>
+                    <Reorder.Group
+                        axis="y"
+                        values={reorderDraft}
+                        onReorder={handleDraftReorder}
+                        className="space-y-3"
+                    >
+                        {reorderDraft.map((item, idx) => (
+                            <Reorder.Item
+                                key={item.id}
+                                value={item}
+                                className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-gray-200 shadow-sm cursor-grab active:cursor-grabbing hover:border-indigo-300 hover:shadow-md transition-all select-none"
+                            >
+                                <div className="flex items-center gap-3 shrink-0">
+                                    <Bars3Icon className="h-5 w-5 text-gray-400" />
+                                    <span className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center justify-center">
+                                        #{idx + 1}
+                                    </span>
+                                </div>
+
+                                <div className="h-12 w-16 rounded-xl overflow-hidden bg-gray-50 shrink-0 flex items-center justify-center border border-gray-100">
+                                    {item.image_url ? (
+                                        <img
+                                            src={getImageUrl(item.image_url)}
+                                            alt={item.title}
+                                            className="h-full w-full object-cover pointer-events-none"
+                                        />
+                                    ) : (
+                                        <TicketIcon className="h-6 w-6 text-gray-300" />
+                                    )}
+                                </div>
+
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <p className="font-bold text-gray-900 truncate">{item.title}</p>
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${item.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                                            {item.is_active ? 'Activa' : 'Borrador'}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2 mt-1">
+                                        {item.price && (
+                                            <span className="text-xs font-bold text-forest">
+                                                {formatPriceWithPeriod(item.price, item.price_period)}
+                                            </span>
+                                        )}
+                                        {item.description && (
+                                            <span className="text-xs text-gray-400 truncate">{item.description}</span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDraftMove(idx, idx - 1)}
+                                        disabled={idx === 0}
+                                        title="Subir posición"
+                                        className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        <ChevronUpIcon className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDraftMove(idx, idx + 1)}
+                                        disabled={idx === reorderDraft.length - 1}
+                                        title="Bajar posición"
+                                        className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        <ChevronDownIcon className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            </Reorder.Item>
+                        ))}
+                    </Reorder.Group>
+                </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {items.filter(item => activeTab === 'tarifas' ? item.is_tarifa : !item.is_tarifa).map((item) => (
+                    {(activeTab === 'tarifas' ? tarifaItems : promoItems).map((item, idx) => (
                         <div key={item.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
                             <div className="h-40 bg-gray-50 relative">
                                 {item.image_url ? (
                                     <img src={getImageUrl(item.image_url)} alt={item.title} className="w-full h-full object-cover" />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center text-gray-300"><TicketIcon className="h-12 w-12" /></div>
+                                )}
+                                {activeTab === 'tarifas' && (
+                                    <div className="absolute top-3 left-3 flex items-center gap-1 bg-white/95 backdrop-blur-sm rounded-full px-2 py-1 shadow-sm border border-gray-200/80">
+                                        <label htmlFor={`tarifa-order-${item.id}`} className="text-[11px] font-bold text-gray-500 pl-1">
+                                            Orden:
+                                        </label>
+                                        <select
+                                            id={`tarifa-order-${item.id}`}
+                                            value={idx}
+                                            disabled={isSavingOrder || tarifaItems.length <= 1}
+                                            onChange={(e) => handleQuickMoveTarifa(idx, Number(e.target.value))}
+                                            aria-label={`Orden de ${item.title}`}
+                                            className="bg-transparent text-xs font-bold text-indigo-700 focus:outline-none cursor-pointer pr-1 disabled:cursor-default"
+                                        >
+                                            {tarifaItems.map((_, posIdx) => (
+                                                <option key={posIdx} value={posIdx}>
+                                                    #{posIdx + 1}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {tarifaItems.length > 1 && (
+                                            <div className="flex items-center border-l border-gray-200 pl-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleQuickMoveTarifa(idx, idx - 1)}
+                                                    disabled={idx === 0 || isSavingOrder}
+                                                    title="Mostrar antes"
+                                                    className="p-0.5 text-gray-500 hover:text-indigo-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                >
+                                                    <ChevronUpIcon className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleQuickMoveTarifa(idx, idx + 1)}
+                                                    disabled={idx === tarifaItems.length - 1 || isSavingOrder}
+                                                    title="Mostrar después"
+                                                    className="p-0.5 text-gray-500 hover:text-indigo-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                >
+                                                    <ChevronDownIcon className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
                                 )}
                                 <div className="absolute top-3 right-3">
                                     <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${item.is_active ? 'bg-green-500 text-white' : 'bg-gray-400 text-white'}`}>

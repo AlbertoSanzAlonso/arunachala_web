@@ -60,6 +60,7 @@ async def startup_event():
             "ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS contact_name VARCHAR;",
             "ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS contact VARCHAR;",
             "ALTER TABLE promotions ADD COLUMN IF NOT EXISTS price_period VARCHAR;",
+            "ALTER TABLE promotions ADD COLUMN IF NOT EXISTS display_order INTEGER DEFAULT 0;",
             "ALTER TABLE massage_types ADD COLUMN IF NOT EXISTS price_period VARCHAR;",
             "ALTER TABLE therapy_types ADD COLUMN IF NOT EXISTS price_period VARCHAR;",
             "ALTER TABLE activities ADD COLUMN IF NOT EXISTS price_period VARCHAR;",

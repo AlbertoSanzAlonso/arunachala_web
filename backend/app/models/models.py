@@ -337,6 +337,7 @@ class Promotion(Base):
     end_date = Column(DateTime(timezone=True), nullable=True)
     is_active = Column(Boolean, index=True, default=True)
     is_tarifa = Column(Boolean, default=False)  # Tarifa vs Promocion
+    display_order = Column(Integer, default=0)
     translations = Column(JSONB, nullable=True)
     # RAG sync fields
     vector_id = Column(String, nullable=True)
